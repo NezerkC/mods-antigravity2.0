@@ -246,7 +246,34 @@ main();
   fs.writeFileSync(targetLoader, bundle, 'utf-8');
   fs.writeFileSync(targetLegacy, bundle, 'utf-8');
 
-  // Deploy lifecycle Python hooks alongside runtime bundle (executed directly via pythonw without .cmd window flashes)
+  // Deploy unified Node.js ESM plugin (hooks.json + scripts) to ~/.gemini/config/plugins/antigravity-mods/
+  const pluginSrcDir = path.resolve('plugins/antigravity-mods');
+  const pluginDstDir = path.join(os.homedir(), '.gemini', 'config', 'plugins', 'antigravity-mods');
+  const deployedPluginFiles = [];
+  if (fs.existsSync(pluginSrcDir)) {
+    const pluginScriptsDst = path.join(pluginDstDir, 'scripts');
+    fs.mkdirSync(pluginScriptsDst, { recursive: true });
+    for (const rootFile of ['hooks.json', 'plugin.json']) {
+      const src = path.join(pluginSrcDir, rootFile);
+      if (fs.existsSync(src)) {
+        const dst = path.join(pluginDstDir, rootFile);
+        fs.copyFileSync(src, dst);
+        deployedPluginFiles.push(dst);
+      }
+    }
+    const pluginScriptsSrc = path.join(pluginSrcDir, 'scripts');
+    if (fs.existsSync(pluginScriptsSrc)) {
+      for (const scriptName of fs.readdirSync(pluginScriptsSrc)) {
+        if (!scriptName.endsWith('.mjs')) continue;
+        const src = path.join(pluginScriptsSrc, scriptName);
+        const dst = path.join(pluginScriptsDst, scriptName);
+        fs.copyFileSync(src, dst);
+        deployedPluginFiles.push(dst);
+      }
+    }
+  }
+
+  // Deploy lifecycle Python fallback hooks alongside runtime bundle (executed directly via pythonw without .cmd window flashes)
   const hooksDir = path.resolve('tools/hooks');
   const deployedHooks = [];
   for (const hookFile of ['context-tracker.py', 'model-catalog-hook.py', 'permission-guard.py']) {
@@ -265,9 +292,12 @@ main();
     }
   }
 
-  console.log('🚀 Deployed successfully to ~/.gemini/config/mods/:');
+  console.log('🚀 Deployed successfully to ~/.gemini/config/:');
   console.log('   - ', targetLoader);
   console.log('   - ', targetLegacy);
+  for (const p of deployedPluginFiles) {
+    console.log('   - ', p);
+  }
   for (const h of deployedHooks) {
     console.log('   - ', h);
   }

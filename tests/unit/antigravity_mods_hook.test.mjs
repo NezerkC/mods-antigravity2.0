@@ -28,12 +28,30 @@ import {
   handleStop,
   runHook
 } from '../../plugins/antigravity-mods/scripts/context-hook.mjs';
+import {
+  PLATFORM_SUBAGENTS,
+  writeJsonAtomicSafe,
+  cleanupStaleTmpFiles
+} from '../../plugins/antigravity-mods/scripts/governance-core.mjs';
+import {
+  PRE_TOOL_MATCHER,
+  handlePreToolUse,
+  runPermissionGuard
+} from '../../plugins/antigravity-mods/scripts/permission-guard.mjs';
+import {
+  loadCatalog,
+  formatCatalogSummary,
+  buildCatalogHookOutput,
+  runCatalogHook
+} from '../../plugins/antigravity-mods/scripts/model-catalog-hook.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '../..');
 const PLUGIN_DIR = path.join(ROOT_DIR, 'plugins', 'antigravity-mods');
 const HOOKS_JSON_PATH = path.join(PLUGIN_DIR, 'hooks.json');
 const HOOK_SCRIPT_PATH = path.join(PLUGIN_DIR, 'scripts', 'context-hook.mjs');
+const GUARD_SCRIPT_PATH = path.join(PLUGIN_DIR, 'scripts', 'permission-guard.mjs');
+const CATALOG_SCRIPT_PATH = path.join(PLUGIN_DIR, 'scripts', 'model-catalog-hook.mjs');
 
 function makeTempEnv() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-mods-hook-'));
@@ -67,12 +85,20 @@ function runHookCli(args, stdinText, extraEnv = {}) {
   return JSON.parse(stdout.trim());
 }
 
-test('hooks.json - configures PreInvocation, PostInvocation, and Stop with distinct flags', () => {
+test('hooks.json - configures SessionStart, PreToolUse (narrow matcher), PreInvocation, PostInvocation, and Stop', () => {
   assert.ok(fs.existsSync(HOOKS_JSON_PATH), 'hooks.json must exist');
   const hooks = JSON.parse(fs.readFileSync(HOOKS_JSON_PATH, 'utf-8'));
   const spec = hooks['antigravity-mods-hook'];
 
   assert.ok(spec, 'antigravity-mods-hook key must exist');
+
+  assert.equal(spec.SessionStart[0].type, 'command');
+  assert.equal(spec.SessionStart[0].command, 'node ./scripts/model-catalog-hook.mjs');
+
+  assert.equal(spec.PreToolUse[0].matcher, PRE_TOOL_MATCHER);
+  assert.equal(spec.PreToolUse[0].hooks[0].type, 'command');
+  assert.equal(spec.PreToolUse[0].hooks[0].command, 'node ./scripts/permission-guard.mjs');
+
   assert.equal(spec.PreInvocation[0].type, 'command');
   assert.equal(spec.PreInvocation[0].command, 'node ./scripts/context-hook.mjs');
 
@@ -559,6 +585,324 @@ test('CLI subprocess - handles Windows UTF-8 BOM stdin and produces valid JSON f
     assert.deepEqual(emptyPre, { injectSteps: [], terminationBehavior: '' });
     const badStop = runHookCli(['--stop'], '{invalid', isolatedEnv);
     assert.deepEqual(badStop, { decision: 'allow_stop' });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('permission-guard.mjs - allowlists browser/image-generator, auto-enforces swarm via overwrite, and resolves per-session slots', () => {
+  const { dir, activeAgentsPath, modelSlotsPath, modelCatalogPath, homeDir } = makeTempEnv();
+  try {
+    assert.ok(PLATFORM_SUBAGENTS.has('browser'));
+    assert.ok(PLATFORM_SUBAGENTS.has('image-generator'));
+
+    fs.writeFileSync(
+      modelCatalogPath,
+      JSON.stringify({
+        baseModels: [],
+        modelCatalog: [
+          { id: 'gemini-4-hydrogen-high', name: 'Gemini 4 Hydrogen (High)' },
+          { id: 'claude-sonnet-5-5-high', name: 'Claude Sonnet 5.5 (High)' }
+        ],
+        disabledModels: []
+      }),
+      'utf-8'
+    );
+    fs.writeFileSync(
+      modelSlotsPath,
+      JSON.stringify({
+        planner: 'gemini-4-neon-xhigh',
+        builder: 'gemini-4-hydrogen-high',
+        enabled: true,
+        sessions: {
+          'conv-session-custom': {
+            planner: 'gemini-4-argon-high',
+            builder: 'claude-sonnet-5-5-high'
+          }
+        }
+      }),
+      'utf-8'
+    );
+    fs.writeFileSync(
+      activeAgentsPath,
+      JSON.stringify({
+        'conv-root': { id: 'auto', name: 'Auto', effectiveMode: 'PLAN' }
+      }),
+      'utf-8'
+    );
+
+    const opts = { activeAgentsPath, modelSlotsPath, modelCatalogPath, homeDir, skipBadgeSpawn: true };
+
+    // 1. Native platform subagents are allowed via invoke_subagent
+    assert.deepEqual(
+      handlePreToolUse(
+        { conversationId: 'conv-root', toolCall: { name: 'invoke_subagent', args: { TypeName: 'browser', Model: 'flash' } } },
+        opts
+      ),
+      { decision: 'allow' }
+    );
+    assert.deepEqual(
+      handlePreToolUse(
+        { conversationId: 'conv-root', toolCall: { name: 'invoke_subagent', args: { TypeName: 'Image-Generator', Prompt: 'icon' } } },
+        opts
+      ),
+      { decision: 'allow' }
+    );
+
+    // 2. Generic delegations on invoke_subagent remain denied with Builder guidance
+    const denySelf = handlePreToolUse(
+      { conversationId: 'conv-root', toolCall: { name: 'invoke_subagent', args: { TypeName: 'self', Prompt: 'fix bug' } } },
+      opts
+    );
+    assert.equal(denySelf.decision, 'deny');
+    assert.ok(denySelf.reason.includes('gemini-4-hydrogen-high'));
+
+    // 3. swarm(action='add') without model or wrong model auto-enforces via official overwrite (zero errors)
+    assert.deepEqual(
+      handlePreToolUse(
+        { conversationId: 'conv-root', toolCall: { name: 'swarm', args: { action: 'add', name: 'builder', brief: 'task' } } },
+        opts
+      ),
+      { decision: 'allow', overwrite: { model: 'gemini-4-hydrogen-high' } }
+    );
+    assert.deepEqual(
+      handlePreToolUse(
+        { conversationId: 'conv-root', toolCall: { name: 'swarm', args: { action: 'add', name: 'builder', model: 'gemini-4-neon-low', brief: 'task' } } },
+        opts
+      ),
+      { decision: 'allow', overwrite: { model: 'gemini-4-hydrogen-high' } }
+    );
+
+    // 4. Per-session Builder override takes precedence over root Builder slot
+    assert.deepEqual(
+      handlePreToolUse(
+        { conversationId: 'conv-session-custom', toolCall: { name: 'swarm', args: { action: 'add', name: 'builder', brief: 'task' } } },
+        opts
+      ),
+      { decision: 'allow', overwrite: { model: 'claude-sonnet-5-5-high' } }
+    );
+    assert.deepEqual(
+      handlePreToolUse(
+        { conversationId: 'conv-session-custom', toolCall: { name: 'swarm', args: { action: 'add', name: 'builder', model: 'claude-sonnet-5-5-high', brief: 'task' } } },
+        opts
+      ),
+      { decision: 'allow' }
+    );
+
+    // 5. System helpers and coordinator switches are exempt from overwrite
+    assert.deepEqual(
+      handlePreToolUse(
+        { conversationId: 'conv-root', toolCall: { name: 'swarm', args: { action: 'add', name: 'narrator', brief: 'narrate' } } },
+        opts
+      ),
+      { decision: 'allow' }
+    );
+    assert.deepEqual(
+      handlePreToolUse(
+        { conversationId: 'conv-root', toolCall: { name: 'swarm', args: { action: 'model', name: 'coordinator', model: 'gemini-4-neon-xhigh' } } },
+        opts
+      ),
+      { decision: 'allow' }
+    );
+
+    // 6. PLAN destructive command guard asks for confirmation
+    const askPush = handlePreToolUse(
+      { conversationId: 'conv-root', toolCall: { name: 'run_command', args: { CommandLine: 'git push origin main' } } },
+      opts
+    );
+    assert.equal(askPush.decision, 'ask');
+
+    // 7. AUTO mode transitions PLAN -> BUILD atomically on edit_file without leaving .tmp.* files
+    const editRes = handlePreToolUse(
+      { conversationId: 'conv-root', toolCall: { name: 'edit_file', args: { Path: 'a.js' } } },
+      opts
+    );
+    assert.equal(editRes.decision, 'allow');
+    const updatedAgents = JSON.parse(fs.readFileSync(activeAgentsPath, 'utf-8'));
+    assert.equal(updatedAgents['conv-root'].effectiveMode, 'BUILD');
+    assert.equal(fs.readdirSync(dir).filter(f => f.includes('.tmp.')).length, 0);
+
+    // 8. Directive text explicitly documents browser/image-generator exception
+    const directive = buildModelSlotsDirective(
+      getModelSlots({ modelSlotsPath, modelCatalogPath, conversationId: 'conv-session-custom' }, homeDir),
+      'PLAN',
+      { modelCatalogPath },
+      homeDir
+    );
+    assert.ok(directive.includes('claude-sonnet-5-5-high'));
+    assert.ok(directive.includes('browser, image-generator'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('PreInvocation resolves per-session model_slots.json overrides by conversationId', () => {
+  const { dir, transcriptPath, activeAgentsPath, modelSlotsPath, modelCatalogPath, homeDir } = makeTempEnv();
+  try {
+    fs.writeFileSync(
+      modelSlotsPath,
+      JSON.stringify({
+        planner: 'gemini-4-neon-xhigh',
+        builder: 'gemini-4-hydrogen-high',
+        enabled: true,
+        sessions: {
+          'conv-per-session': {
+            planner: 'gemini-4-argon-high',
+            builder: 'claude-sonnet-5-5-high'
+          }
+        }
+      }),
+      'utf-8'
+    );
+    fs.writeFileSync(
+      transcriptPath,
+      JSON.stringify({ type: 'USER_INPUT', source: 'USER_EXPLICIT', content: 'analiza la arquitectura' }) + '\n',
+      'utf-8'
+    );
+
+    const out = handlePreInvocation(
+      { conversationId: 'conv-per-session', transcriptPath },
+      { activeAgentsPath, modelSlotsPath, modelCatalogPath, homeDir, skipBadgeSpawn: true }
+    );
+    const joined = out.injectSteps.map(s => s.ephemeralMessage).join('\n');
+    assert.ok(joined.includes('gemini-4-argon-high'), 'Must use per-session planner override');
+    assert.ok(joined.includes('claude-sonnet-5-5-high'), 'Must use per-session builder override');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('governance-core writeJsonAtomicSafe cleans up temp files on Windows EPERM rename failure', () => {
+  const { dir } = makeTempEnv();
+  try {
+    const targetPath = path.join(dir, 'state.json');
+    const ok = writeJsonAtomicSafe(
+      targetPath,
+      { hello: 'world' },
+      {
+        retryDelaysMs: [1, 1],
+        renameFn() {
+          const err = new Error('EPERM: operation not permitted');
+          err.code = 'EPERM';
+          throw err;
+        }
+      }
+    );
+    assert.equal(ok, true);
+    assert.deepEqual(JSON.parse(fs.readFileSync(targetPath, 'utf-8')), { hello: 'world' });
+    assert.equal(fs.readdirSync(dir).filter(f => f.includes('.tmp.')).length, 0, 'Must leave zero orphaned .tmp files');
+
+    // Stale tmp cleanup removes old orphans while preserving fresh ones
+    const staleTmp = path.join(dir, 'state.json.tmp.old');
+    const freshTmp = path.join(dir, 'state.json.tmp.fresh');
+    fs.writeFileSync(staleTmp, '{}', 'utf-8');
+    fs.writeFileSync(freshTmp, '{}', 'utf-8');
+    const twoHoursAgo = new Date(Date.now() - 7_200_000);
+    fs.utimesSync(staleTmp, twoHoursAgo, twoHoursAgo);
+
+    const removed = cleanupStaleTmpFiles(dir, 3_600_000);
+    assert.equal(removed, 1);
+    assert.equal(fs.existsSync(staleTmp), false);
+    assert.equal(fs.existsSync(freshTmp), true);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('CLI subprocess - permission-guard.mjs and model-catalog-hook.mjs handle BOM, fail-safe invalid stdin, and SessionStart', () => {
+  const { dir, activeAgentsPath, modelSlotsPath, modelCatalogPath } = makeTempEnv();
+  const isolatedEnv = {
+    ...process.env,
+    ANTIGRAVITY_HOOK_SKIP_BADGE: '1',
+    ANTIGRAVITY_ACTIVE_AGENTS_PATH: activeAgentsPath,
+    ANTIGRAVITY_MODEL_SLOTS_PATH: modelSlotsPath,
+    ANTIGRAVITY_MODEL_CATALOG_PATH: modelCatalogPath
+  };
+
+  try {
+    fs.writeFileSync(
+      modelSlotsPath,
+      JSON.stringify({ planner: 'gemini-4-neon-xhigh', builder: 'gemini-4-hydrogen-high', enabled: true }),
+      'utf-8'
+    );
+    fs.writeFileSync(
+      modelCatalogPath,
+      JSON.stringify({
+        source: 'native-react-context',
+        updatedAt: Date.now(),
+        baseModels: [
+          {
+            name: 'Gemini 4 Neon',
+            efforts: [{ id: 'gemini-4-neon-xhigh', label: 'XHigh' }]
+          }
+        ],
+        disabledModels: [{ id: 'disabled-x', name: 'Disabled Model', tagTitle: 'Unavailable' }]
+      }),
+      'utf-8'
+    );
+
+    const guardBrowser = JSON.parse(
+      execFileSync(process.execPath, [GUARD_SCRIPT_PATH], {
+        cwd: PLUGIN_DIR,
+        input: Buffer.from('\uFEFF' + JSON.stringify({
+          conversationId: 'cli-guard',
+          toolCall: { name: 'invoke_subagent', args: { TypeName: 'browser', Model: 'flash' } }
+        }), 'utf-8'),
+        env: isolatedEnv,
+        encoding: 'utf-8'
+      }).trim()
+    );
+    assert.deepEqual(guardBrowser, { decision: 'allow' });
+
+    const guardSwarmOverwrite = JSON.parse(
+      execFileSync(process.execPath, [GUARD_SCRIPT_PATH], {
+        cwd: PLUGIN_DIR,
+        input: Buffer.from(JSON.stringify({
+          conversationId: 'cli-guard',
+          toolCall: { name: 'swarm', args: { action: 'add', name: 'builder', brief: 'implement feature' } }
+        }), 'utf-8'),
+        env: isolatedEnv,
+        encoding: 'utf-8'
+      }).trim()
+    );
+    assert.deepEqual(guardSwarmOverwrite, {
+      decision: 'allow',
+      overwrite: { model: 'gemini-4-hydrogen-high' }
+    });
+
+    // Malformed stdin never throws empty stdout
+    const guardInvalid = JSON.parse(
+      execFileSync(process.execPath, [GUARD_SCRIPT_PATH], {
+        cwd: PLUGIN_DIR,
+        input: Buffer.from('{not-json', 'utf-8'),
+        env: isolatedEnv,
+        encoding: 'utf-8'
+      }).trim()
+    );
+    assert.deepEqual(guardInvalid, { decision: 'allow' });
+
+    // model-catalog-hook.mjs SessionStart emits plain systemMessage without metadata
+    const catalogOut = JSON.parse(
+      execFileSync(process.execPath, [CATALOG_SCRIPT_PATH, '--catalog-path', modelCatalogPath], {
+        cwd: PLUGIN_DIR,
+        input: Buffer.from('{}', 'utf-8'),
+        env: isolatedEnv,
+        encoding: 'utf-8'
+      }).trim()
+    );
+    assert.equal(catalogOut.injectSteps.length, 1);
+    const sysMsg = catalogOut.injectSteps[0].systemMessage;
+    assert.ok(sysMsg.systemMessage.includes('[LIVE MODEL CATALOG & EFFORTS]'));
+    assert.ok(sysMsg.systemMessage.includes('gemini-4-neon-xhigh'));
+    assert.ok(sysMsg.systemMessage.includes('Unavailable: Disabled Model'));
+    assert.equal(sysMsg.metadata, undefined, 'SessionStart systemMessage must not include metadata');
+
+    // Pure function checks
+    const summary = formatCatalogSummary(loadCatalog(modelCatalogPath));
+    assert.ok(summary.includes('Gemini 4 Neon'));
+    assert.equal(buildCatalogHookOutput(loadCatalog(modelCatalogPath)).injectSteps.length, 1);
+    assert.equal(runCatalogHook(['--json', '--catalog-path', modelCatalogPath]).mode, 'json');
+    assert.equal(runPermissionGuard('{bad}', { modelSlotsPath, activeAgentsPath, skipBadgeSpawn: true }).decision, 'allow');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

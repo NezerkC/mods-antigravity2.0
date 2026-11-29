@@ -1,28 +1,38 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 Victor Manuel Martinez Munoz
 """
-Antigravity PreToolUse Permission Guard & Dual-Slot Builder Governance Hook.
+Legacy Python PreToolUse Permission Guard & Dual-Slot Builder Governance Hook.
 
-- When Dual-Slot Model Governance is enabled (`model_slots.json`):
-  1. Blocks `invoke_subagent` so tactical delegations cannot silently fall back
-     to hardcoded default models.
-  2. Enforces the active Builder slot model (`builder_id` or `builder_name`) on
-     `swarm(action='add', ...)` and `swarm(action='model', ...)` for non-system workers.
-- Preserves dynamic AUTO-mode PLAN -> BUILD transition and destructive-command
-  safeguards in PLAN mode.
+Kept in parity with `plugins/antigravity-mods/scripts/permission-guard.mjs`
+(the primary Node.js ESM SSOT hook):
+- Allows Antigravity 2.0 native capability subagents (`browser`, `image-generator`)
+  via `invoke_subagent` while blocking generic delegations (`self`, `research`, etc.).
+- Enforces the active per-session or global Builder slot model on
+  `swarm(action='add'|'model')` via official PreToolUse `overwrite` (zero errors).
+- Preserves dynamic AUTO-mode PLAN -> BUILD transition (atomic write) and
+  destructive-command safeguards in PLAN mode.
+- Always emits valid JSON to stdout (fail-safe) and gates debug logs behind
+  `ANTIGRAVITY_GUARD_DEBUG=1`.
 """
 
 import json
 import os
+import random
 import re
 import subprocess
 import sys
+import time
+
+PLATFORM_SUBAGENTS = frozenset({"browser", "image-generator"})
 
 MODEL_DISPLAY_NAMES = {
     "gemini-4-neon-xhigh": "Gemini 4 Neon (XHigh)",
     "gemini-4-neon-high": "Gemini 4 Neon (High)",
     "gemini-4-neon-medium": "Gemini 4 Neon (Medium)",
     "gemini-4-neon-low": "Gemini 4 Neon (Low)",
+    "gemini-4-carbon-high": "Gemini 4 Carbon (High)",
+    "gemini-4-carbon-medium": "Gemini 4 Carbon (Medium)",
+    "gemini-4-carbon-low": "Gemini 4 Carbon (Low)",
     "gemini-4-argon-high": "Gemini 4 Argon (High)",
     "gemini-4-argon-medium": "Gemini 4 Argon (Medium)",
     "gemini-4-argon-low": "Gemini 4 Argon (Low)",
@@ -42,6 +52,8 @@ MODEL_DISPLAY_NAMES = {
     "gpt-oss-120b-medium": "GPT-OSS 120B (Medium)",
     "gemini-pro-orchestrator-neon": "Orchestrator (Neon)",
     "gemini-pro-orchestrator-g1-pro": "Orchestrator (Argon)",
+    "gemini-pro-orchestrator": "Orchestrator (Carbon)",
+    "gemini-pro-orchestrator-argon": "Orchestrator (Argon)",
 }
 
 
@@ -64,7 +76,7 @@ def load_dynamic_model_names():
     if not os.path.exists(catalog_path):
         return {}
     try:
-        with open(catalog_path, "r", encoding="utf-8") as f:
+        with open(catalog_path, "r", encoding="utf-8-sig") as f:
             data = json.load(f)
         if not isinstance(data, dict):
             return {}
@@ -106,7 +118,7 @@ def resolve_valid_builder_model(builder_id):
     if not os.path.exists(catalog_path):
         return candidate
     try:
-        with open(catalog_path, "r", encoding="utf-8") as f:
+        with open(catalog_path, "r", encoding="utf-8-sig") as f:
             data = json.load(f)
         if isinstance(data, dict):
             for d in data.get("disabledModels", []) or []:
@@ -117,11 +129,11 @@ def resolve_valid_builder_model(builder_id):
     return candidate
 
 
-def get_model_slots():
+def get_model_slots(conversation_id=""):
     default_slots = {
         "planner": "gemini-4-argon-high",
         "builder": "gemini-4-hydrogen-high",
-        "enabled": True,
+        "enabled": False,
     }
     config_path = resolve_slots_path()
     if not os.path.exists(config_path):
@@ -130,18 +142,29 @@ def get_model_slots():
             "builder": resolve_valid_builder_model(default_slots["builder"]),
         }
     try:
-        with open(config_path, "r", encoding="utf-8") as f:
+        with open(config_path, "r", encoding="utf-8-sig") as f:
             data = json.load(f)
-            if isinstance(data, dict):
-                planner = data.get("planner")
-                builder = data.get("builder")
-                enabled = data.get("enabled")
-                resolved_builder = str(builder) if builder else default_slots["builder"]
-                return {
-                    "planner": str(planner) if planner else default_slots["planner"],
-                    "builder": resolve_valid_builder_model(resolved_builder),
-                    "enabled": bool(enabled) if enabled is not None else default_slots["enabled"],
-                }
+        if isinstance(data, dict):
+            sessions = data.get("sessions")
+            session_entry = (
+                sessions.get(conversation_id)
+                if conversation_id and isinstance(sessions, dict) and isinstance(sessions.get(conversation_id), dict)
+                else None
+            )
+            planner = (session_entry.get("planner") if session_entry else None) or data.get("planner")
+            builder = (session_entry.get("builder") if session_entry else None) or data.get("builder")
+            if session_entry and session_entry.get("enabled") is not None:
+                enabled = bool(session_entry.get("enabled"))
+            elif data.get("enabled") is not None:
+                enabled = bool(data.get("enabled"))
+            else:
+                enabled = True
+            resolved_builder = str(builder) if builder else default_slots["builder"]
+            return {
+                "planner": str(planner) if planner else default_slots["planner"],
+                "builder": resolve_valid_builder_model(resolved_builder),
+                "enabled": enabled,
+            }
     except Exception:
         pass
     return {
@@ -150,26 +173,62 @@ def get_model_slots():
     }
 
 
+def write_json_atomic(file_path, data):
+    tmp_path = f"{file_path}.tmp.{os.getpid()}.{int(time.time() * 1000)}.{random.randint(1000, 9999)}"
+    try:
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+        for delay in (0.015, 0.04, 0.08):
+            try:
+                os.replace(tmp_path, file_path)
+                return
+            except OSError:
+                time.sleep(delay)
+        with open(file_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+    except Exception:
+        pass
+    finally:
+        try:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+        except Exception:
+            pass
+
+
 def update_ui_badge(conversation_id=""):
+    if os.environ.get("ANTIGRAVITY_HOOK_SKIP_BADGE") == "1":
+        return
     try:
         script = os.path.expanduser(r"~\.gemini\config\mods\antigravity_mod_loader.mjs")
         if os.path.exists(script):
-            subprocess.Popen(["node", script], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            subprocess.Popen(
+                ["node", script],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=creationflags,
+            )
     except Exception:
         pass
 
 
-def emit_decision(decision, reason=None):
+def emit_decision(decision, reason=None, overwrite=None):
     out = {"decision": decision}
     if reason:
         out["reason"] = reason
+    if isinstance(overwrite, dict) and overwrite:
+        out["overwrite"] = overwrite
     sys.stdout.write(json.dumps(out))
 
 
 def main():
     try:
-        raw_input = sys.stdin.read()
-        if not os.environ.get("ANTIGRAVITY_MODEL_SLOTS_PATH"):
+        raw_input = sys.stdin.read().lstrip("\ufeff")
+        if (
+            os.environ.get("ANTIGRAVITY_GUARD_DEBUG") == "1"
+            and not os.environ.get("ANTIGRAVITY_MODEL_SLOTS_PATH")
+        ):
             try:
                 with open(os.path.expanduser(r"~\.gemini\config\mods\permission_guard_debug.log"), "w", encoding="utf-8") as f:
                     f.write(raw_input)
@@ -179,7 +238,7 @@ def main():
     except Exception:
         payload = {}
 
-    conversation_id = payload.get("conversationId") or payload.get("cascadeId") or ""
+    conversation_id = str(payload.get("conversationId") or payload.get("cascadeId") or "").strip()
     tool_call = payload.get("toolCall") or {}
     tool_name = str(tool_call.get("name", "") or "").strip()
     raw_args = tool_call.get("args")
@@ -194,24 +253,32 @@ def main():
         tool_args = {}
 
     # Dual-Slot Builder Governance enforcement
-    slots = get_model_slots()
-    if slots.get("enabled", True):
+    slots = get_model_slots(conversation_id)
+    if slots.get("enabled", False):
         builder_id = slots["builder"]
         builder_name = get_model_display_name(builder_id)
 
-        # Rule A: Block invoke_subagent completely when Dual-Slot Governance is active
+        # Rule A: Allow native platform capability subagents (`browser`, `image-generator`);
+        # deny generic delegations so coding/general tasks stay routed through `swarm`.
         if tool_name == "invoke_subagent":
+            subagent_type = str(
+                tool_args.get("TypeName") or tool_args.get("typeName") or ""
+            ).strip().lower()
+            if subagent_type in PLATFORM_SUBAGENTS:
+                emit_decision("allow")
+                return
             emit_decision(
                 "deny",
                 (
-                    f"Dual-Slot Builder Governance activo: 'invoke_subagent' está bloqueado porque no permite seleccionar "
-                    f"el modelo Builder exacto. Usa swarm(action='add', name='builder', model='{builder_id}', brief='...') "
-                    f"(o tasks=[...] para enjambre) con el modelo Builder activo ({builder_name}: {builder_id})."
+                    f"Dual-Slot Builder Governance active: 'invoke_subagent' is reserved for native platform "
+                    f"subagents (browser, image-generator). For coding or general delegations, use "
+                    f"swarm(action='add', name='builder', model='{builder_id}', brief='...') "
+                    f"with the active Builder slot ({builder_name}: {builder_id})."
                 ),
             )
             return
 
-        # Rule B: Enforce exact Builder model on swarm add / model switching for worker roles
+        # Rule B: Auto-enforce exact Builder model via official PreToolUse `overwrite`
         if tool_name == "swarm":
             action = str(tool_args.get("action", "") or "").strip().lower()
             worker_name = str(tool_args.get("name", "") or "").strip().lower()
@@ -222,27 +289,18 @@ def main():
                 or worker_name.startswith("monitor-")
             )
 
-            if action == "add" and not is_system_helper:
-                if req_model != builder_id and req_model.lower() != builder_name.lower():
-                    emit_decision(
-                        "deny",
-                        (
-                            f"Dual-Slot Builder Governance activo: debes especificar model='{builder_id}' ({builder_name}) "
-                            f"en swarm(action='add', ...). Recibido: model='{req_model or 'None'}'."
-                        ),
-                    )
+            is_enforced_add = action == "add" and not is_system_helper
+            is_enforced_switch = (
+                action == "model"
+                and worker_name not in ("", "coordinator")
+                and not is_system_helper
+            )
+            if is_enforced_add or is_enforced_switch:
+                if req_model != builder_id:
+                    emit_decision("allow", overwrite={"model": builder_id})
                     return
-
-            if action == "model" and worker_name not in ("", "coordinator") and not is_system_helper:
-                if req_model != builder_id and req_model.lower() != builder_name.lower():
-                    emit_decision(
-                        "deny",
-                        (
-                            f"Dual-Slot Builder Governance activo: debes especificar model='{builder_id}' ({builder_name}) "
-                            f"en swarm(action='model', ...). Recibido: model='{req_model or 'None'}'."
-                        ),
-                    )
-                    return
+                emit_decision("allow")
+                return
 
     # Read active agent and mode from active_agents.json
     config_path = os.path.expanduser(
@@ -254,12 +312,11 @@ def main():
 
     if os.path.exists(config_path):
         try:
-            with open(config_path, "r", encoding="utf-8") as f:
+            with open(config_path, "r", encoding="utf-8-sig") as f:
                 all_data = json.load(f)
             if conversation_id and conversation_id in all_data:
                 agent = all_data[conversation_id]
             else:
-                # Fallback to the latest active entry in all_data
                 for k, v in reversed(list(all_data.items())):
                     if isinstance(v, dict) and v.get("id") == "auto":
                         conversation_id = k
@@ -270,32 +327,26 @@ def main():
         except Exception:
             pass
 
-    # Dynamic transition for AUTO mode:
-    # Analyzing tools (read_file, search_web, gemini_search_docs) -> PLAN
-    # Editing / mutating tools (edit_file, write_file, build commands) -> BUILD
+    # Dynamic transition for AUTO mode (PLAN -> BUILD)
     if isinstance(agent, dict) and agent.get("id") == "auto":
-        is_editing_tool = tool_name in ["edit_file", "write_file"]
+        is_editing_tool = tool_name in ("edit_file", "write_file")
         is_build_command = False
         if tool_name == "run_command":
-            cmd = str(tool_args.get("CommandLine", "") or "")
+            cmd = str(tool_args.get("CommandLine") or tool_args.get("command") or "")
             is_build_command = bool(
                 re.search(r'(?i)\b(npm\s+(run\s+)?(test|build)|git\s+commit|node\s+build|tsc|cargo\s+build|go\s+build)\b', cmd)
             )
 
         if (is_editing_tool or is_build_command) and active_mode != "BUILD":
             active_mode = "BUILD"
-            try:
-                if conversation_id and conversation_id in all_data:
-                    all_data[conversation_id]["effectiveMode"] = "BUILD"
-                    with open(config_path, "w", encoding="utf-8") as f:
-                        json.dump(all_data, f, indent=2)
-                update_ui_badge(conversation_id)
-            except Exception:
-                pass
+            if conversation_id and conversation_id in all_data:
+                all_data[conversation_id]["effectiveMode"] = "BUILD"
+                write_json_atomic(config_path, all_data)
+            update_ui_badge(conversation_id)
 
     # Guard rules for PLAN mode (destructive command safety)
     if "PLAN" in active_mode and tool_name == "run_command":
-        cmd = str(tool_args.get("CommandLine", "") or "")
+        cmd = str(tool_args.get("CommandLine") or tool_args.get("command") or "")
         destructive = re.search(
             r'(?i)\b(git\s+push|rm\s+-rf|del\s+/f|format|git\s+reset\s+--hard|git\s+clean\s+-fd|drop\s+database)\b',
             cmd,
@@ -303,13 +354,15 @@ def main():
         if destructive:
             emit_decision(
                 "ask",
-                f"Modo PLAN activo: el comando potencialmente destructivo '{cmd[:60]}' requiere confirmación.",
+                f"PLAN mode active: potentially destructive command '{cmd[:60]}' requires confirmation.",
             )
             return
 
-    # Allow editing tools, compliant swarm calls, and harmless commands
     emit_decision("allow")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        emit_decision("allow")

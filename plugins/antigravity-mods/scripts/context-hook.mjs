@@ -7,14 +7,34 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+import {
+  DEFAULT_HOME_DIR,
+  stripBom,
+  parseHookPayload,
+  readJsonFileSafe,
+  writeJsonAtomicSafe,
+  getDefaultActiveAgentsPath,
+  loadDynamicModelNames,
+  getModelDisplayName,
+  resolveValidBuilderModel,
+  getModelSlots
+} from './governance-core.mjs';
+
+export {
+  stripBom,
+  parseHookPayload,
+  loadDynamicModelNames,
+  getModelDisplayName,
+  resolveValidBuilderModel,
+  getModelSlots
+};
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DEFAULT_HOME_DIR = os.homedir();
 const DASHBOARD_LINK = '[Abrir Dashboard](sidecar://antigravity-mods/dashboard/)';
 const PLAN_ROLES = new Set(['lead-architect', 'product-manager', 'context-distiller']);
 
@@ -30,103 +50,12 @@ const EXPLICIT_PLAN_PHRASE = /\b(?:plan\s+de\s+implementaci[oó]n|implementation
 const PLAN_PATTERN = /\b(?:diseñ|plan|arquitect|estructur|diagram|rfc|adr|evalu|compar|como\s+(?:hacer|estructurar|abordar|organizar)|analiz|estrateg|roadmap|criterio|decision|flujo|explic|por\s*qu[eé]|evaluaci[oó]n|diagn[oó]stic)/i;
 const BUILD_PATTERN = /\b(?:implement|escrib|crea|agreg|corrig|arregl|fix|refactor|test|prueb|npm|git\s+commit|ejecut|corr|instal|modific|edit|program|actualiz|agrega|elimina|borra)/i;
 
-const MODEL_DISPLAY_NAMES = {
-  'gemini-4-neon-xhigh': 'Gemini 4 Neon (XHigh)',
-  'gemini-4-neon-high': 'Gemini 4 Neon (High)',
-  'gemini-4-neon-medium': 'Gemini 4 Neon (Medium)',
-  'gemini-4-neon-low': 'Gemini 4 Neon (Low)',
-  'gemini-4-carbon-high': 'Gemini 4 Carbon (High)',
-  'gemini-4-carbon-medium': 'Gemini 4 Carbon (Medium)',
-  'gemini-4-carbon-low': 'Gemini 4 Carbon (Low)',
-  'gemini-4-argon-high': 'Gemini 4 Argon (High)',
-  'gemini-4-argon-medium': 'Gemini 4 Argon (Medium)',
-  'gemini-4-argon-low': 'Gemini 4 Argon (Low)',
-  'gemini-4-hydrogen-xhigh': 'Gemini 4 Hydrogen (XHigh)',
-  'gemini-4-hydrogen-high': 'Gemini 4 Hydrogen (High)',
-  'gemini-4-hydrogen-medium': 'Gemini 4 Hydrogen (Medium)',
-  'gemini-4-hydrogen-low': 'Gemini 4 Hydrogen (Low)',
-  'gemini-3.8-flash-high': 'Gemini 3.8 Flash (High)',
-  'gemini-3.8-flash-medium': 'Gemini 3.8 Flash (Medium)',
-  'gemini-3.8-flash-low': 'Gemini 3.8 Flash (Low)',
-  'claude-opus-5-5-high': 'Claude Opus 5.5 (High)',
-  'claude-opus-5-5-medium': 'Claude Opus 5.5 (Medium)',
-  'claude-opus-5-5-low': 'Claude Opus 5.5 (Low)',
-  'claude-sonnet-5-5-high': 'Claude Sonnet 5.5 (High)',
-  'claude-sonnet-5-5-medium': 'Claude Sonnet 5.5 (Medium)',
-  'claude-sonnet-5-5-low': 'Claude Sonnet 5.5 (Low)',
-  'gpt-oss-120b-medium': 'GPT-OSS 120B (Medium)',
-  'gemini-pro-orchestrator-neon': 'Orchestrator (Neon)',
-  'gemini-pro-orchestrator-g1-pro': 'Orchestrator (Argon)',
-  'gemini-pro-orchestrator': 'Orchestrator (Carbon)',
-  'gemini-pro-orchestrator-argon': 'Orchestrator (Argon)'
-};
-
-function getDefaultActiveAgentsPath(homeDir = DEFAULT_HOME_DIR) {
-  if (process.env.ANTIGRAVITY_ACTIVE_AGENTS_PATH) {
-    return process.env.ANTIGRAVITY_ACTIVE_AGENTS_PATH;
-  }
-  return path.join(homeDir, '.gemini', 'config', 'mods', 'active_agents.json');
-}
-
-function resolveCatalogPath(options = {}, homeDir = DEFAULT_HOME_DIR) {
-  if (options.modelCatalogPath) return options.modelCatalogPath;
-  if (process.env.ANTIGRAVITY_MODEL_CATALOG_PATH) {
-    return process.env.ANTIGRAVITY_MODEL_CATALOG_PATH;
-  }
-  return path.join(homeDir, '.gemini', 'config', 'mods', 'model_catalog.json');
-}
-
-function resolveSlotsPath(options = {}, homeDir = DEFAULT_HOME_DIR) {
-  if (options.modelSlotsPath) return options.modelSlotsPath;
-  if (process.env.ANTIGRAVITY_MODEL_SLOTS_PATH) {
-    return process.env.ANTIGRAVITY_MODEL_SLOTS_PATH;
-  }
-  return path.join(homeDir, '.gemini', 'config', 'mods', 'model_slots.json');
-}
-
 function shortHash(value) {
   return crypto.createHash('sha256').update(String(value ?? '')).digest('hex').slice(0, 16);
 }
 
-/**
- * Strip a leading UTF-8 BOM if present (common on Windows cmd/PowerShell pipes).
- */
-export function stripBom(text) {
-  if (typeof text !== 'string') return '';
-  return text.replace(/^\uFEFF/, '');
-}
-
-/**
- * Parse hook JSON payload from stdin string safely.
- */
-export function parseHookPayload(raw) {
-  const cleaned = stripBom(raw).trim();
-  if (!cleaned) return {};
-  try {
-    const parsed = JSON.parse(cleaned);
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-function readJsonFileSafe(filePath) {
-  if (!filePath || !fs.existsSync(filePath)) return null;
-  try {
-    const parsed = JSON.parse(stripBom(fs.readFileSync(filePath, 'utf-8')));
-    return parsed && typeof parsed === 'object' ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
 function writeJsonFileSafe(filePath, data) {
-  if (!filePath) return;
-  try {
-    const dir = path.dirname(filePath);
-    if (!fs.existsSync(dir)) return;
-    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8');
-  } catch {}
+  writeJsonAtomicSafe(filePath, data);
 }
 
 /**
@@ -360,40 +289,6 @@ export function updateAgentEffectiveMode(conversationId, effectiveMode, activeAg
   }
 }
 
-export function loadDynamicModelNames(options = {}, homeDir = DEFAULT_HOME_DIR) {
-  const catalogPath = resolveCatalogPath(options, homeDir);
-  const data = readJsonFileSafe(catalogPath);
-  if (!data) return {};
-
-  const names = {};
-  for (const item of data.modelCatalog || []) {
-    if (item && typeof item === 'object' && item.id && item.name) {
-      names[String(item.id)] = String(item.name);
-    }
-  }
-  for (const bm of data.baseModels || []) {
-    if (!bm || typeof bm !== 'object') continue;
-    const baseName = bm.name || '';
-    for (const eff of bm.efforts || []) {
-      if (eff && typeof eff === 'object' && eff.id && !(eff.id in names)) {
-        const label = String(eff.label || '');
-        names[String(eff.id)] = label.toLowerCase() === 'standard'
-          ? baseName
-          : `${baseName} (${label})`;
-      }
-    }
-  }
-  return names;
-}
-
-export function getModelDisplayName(modelId, dynamicNames = null) {
-  if (!modelId) return 'Unknown';
-  if (dynamicNames && modelId in dynamicNames) {
-    return dynamicNames[modelId];
-  }
-  return MODEL_DISPLAY_NAMES[modelId] || modelId;
-}
-
 export function formatShortModelName(modelId) {
   if (!modelId) return 'Unknown';
   const cleaned = String(modelId)
@@ -411,53 +306,6 @@ export function formatShortModelName(modelId) {
     .join('-');
 }
 
-export function resolveValidBuilderModel(builderId, options = {}, homeDir = DEFAULT_HOME_DIR) {
-  const fallbackId = 'gemini-3.8-flash-medium';
-  const candidate = String(builderId || '').trim();
-  if (!candidate) return fallbackId;
-
-  const catalogPath = resolveCatalogPath(options, homeDir);
-  const data = readJsonFileSafe(catalogPath);
-  if (data && Array.isArray(data.disabledModels)) {
-    for (const disabled of data.disabledModels) {
-      if (disabled && String(disabled.id || '').trim() === candidate) {
-        return fallbackId;
-      }
-    }
-  }
-  return candidate;
-}
-
-export function getModelSlots(options = {}, homeDir = DEFAULT_HOME_DIR) {
-  const defaultPlanner = 'gemini-4-argon-high';
-  const defaultBuilder = 'gemini-4-hydrogen-high';
-
-  if (options.modelSlots && typeof options.modelSlots === 'object') {
-    const raw = options.modelSlots;
-    return {
-      planner: String(raw.planner || defaultPlanner),
-      builder: resolveValidBuilderModel(raw.builder || defaultBuilder, options, homeDir),
-      enabled: raw.enabled !== undefined ? Boolean(raw.enabled) : true
-    };
-  }
-
-  const slotsPath = resolveSlotsPath(options, homeDir);
-  const data = readJsonFileSafe(slotsPath);
-  if (!data) {
-    return {
-      planner: defaultPlanner,
-      builder: resolveValidBuilderModel(defaultBuilder, options, homeDir),
-      enabled: false
-    };
-  }
-
-  return {
-    planner: data.planner ? String(data.planner) : defaultPlanner,
-    builder: resolveValidBuilderModel(data.builder ? String(data.builder) : defaultBuilder, options, homeDir),
-    enabled: data.enabled !== undefined ? Boolean(data.enabled) : true
-  };
-}
-
 export function buildModelSlotsDirective(slots, effectiveMode = 'PLAN', options = {}, homeDir = DEFAULT_HOME_DIR) {
   const dynamicNames = loadDynamicModelNames(options, homeDir);
   const plannerId = slots?.planner || 'gemini-4-argon-high';
@@ -469,7 +317,7 @@ export function buildModelSlotsDirective(slots, effectiveMode = 'PLAN', options 
     '[DUAL-SLOT MODEL GOVERNANCE]\n' +
     `Planner: ${plannerName} (${plannerId}) | Builder: ${builderName} (${builderId}) | Phase: ${effectiveMode}\n` +
     'Rules: 1) Planner owns architecture & task decomposition. ' +
-    `2) NEVER call invoke_subagent (blocked). Delegate via swarm(action="add", name="builder", model="${builderId}", workspace="inherit", brief="...") (reuse via post_message; parallel via tasks=[...]). ` +
+    `2) For coding/general delegations use swarm(action="add", name="builder", model="${builderId}", workspace="inherit", brief="...") (auto-enforced by PreToolUse; reuse via post_message; parallel via tasks=[...]). Reserve invoke_subagent strictly for native platform subagents (browser, image-generator). ` +
     '3) Keep briefs self-contained and review before concluding.'
   );
 }
@@ -766,7 +614,7 @@ export function handlePreInvocation(payload, options = {}) {
 
   const activeAgentsData = readJsonFileSafe(activeAgentsPath) || {};
   const agent = getActiveAgent(conversationId, activeAgentsPath, activeAgentsData);
-  const slots = getModelSlots(options, homeDir);
+  const slots = getModelSlots({ ...options, conversationId }, homeDir, conversationId);
   const caveman = isCavemanEnabled(payload, activeAgentsPath, activeAgentsData);
   const adhd = isAdhdEnabled(payload, activeAgentsPath, activeAgentsData);
 

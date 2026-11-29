@@ -1,5 +1,24 @@
 {
   "antigravity-mods-hook": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ./scripts/model-catalog-hook.mjs",
+        "timeout": 5
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "invoke_subagent|swarm|run_command|edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./scripts/permission-guard.mjs",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
     "PreInvocation": [
       {
         "type": "command",

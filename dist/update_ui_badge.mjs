@@ -8966,24 +8966,42 @@ class AgentSyncServer {
   }
 
   /**
+   * Windows-safe atomic JSON write helper that cleans up its temporary file
+   * even when concurrent readers cause rename contention (EPERM/EBUSY).
+   * @param {string} targetPath
+   * @param {Object} data
+   */
+  _writeJsonAtomic(targetPath, data) {
+    if (!targetPath) return;
+    const dir = path.dirname(targetPath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    const content = JSON.stringify(data, null, 2);
+    const tmpPath = `${targetPath}.tmp.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}`;
+    try {
+      fs.writeFileSync(tmpPath, content, 'utf-8');
+      fs.renameSync(tmpPath, targetPath);
+    } catch {
+      // Fallback direct write when rename is blocked by a concurrent reader on Windows
+      try {
+        fs.writeFileSync(targetPath, content, 'utf-8');
+      } catch {}
+    } finally {
+      try {
+        if (fs.existsSync(tmpPath)) {
+          fs.unlinkSync(tmpPath);
+        }
+      } catch {}
+    }
+  }
+
+  /**
    * Saves active agents map to disk atomically.
    * @param {Object} data
    */
   writeActiveAgents(data) {
-    try {
-      const dir = path.dirname(this.configPath);
-      if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
-      }
-      const tmpPath = `${this.configPath}.tmp.${Date.now()}`;
-      fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf-8');
-      fs.renameSync(tmpPath, this.configPath);
-    } catch (err) {
-      // Fallback direct write
-      try {
-        fs.writeFileSync(this.configPath, JSON.stringify(data, null, 2), 'utf-8');
-      } catch {}
-    }
+    this._writeJsonAtomic(this.configPath, data);
   }
 
   /**
@@ -8991,20 +9009,7 @@ class AgentSyncServer {
    * @param {Object} data
    */
   writeModelSlots(data) {
-    try {
-      const dir = path.dirname(this.modelSlotsPath);
-      if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
-      }
-      const tmpPath = `${this.modelSlotsPath}.tmp.${Date.now()}.${Math.random().toString(36).slice(2, 8)}`;
-      fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf-8');
-      fs.renameSync(tmpPath, this.modelSlotsPath);
-    } catch (err) {
-      // Fallback direct write
-      try {
-        fs.writeFileSync(this.modelSlotsPath, JSON.stringify(data, null, 2), 'utf-8');
-      } catch {}
-    }
+    this._writeJsonAtomic(this.modelSlotsPath, data);
   }
 
   /**
@@ -9064,19 +9069,7 @@ class AgentSyncServer {
    * @param {Object} data
    */
   writeModelCatalog(data) {
-    try {
-      const dir = path.dirname(this.modelCatalogPath);
-      if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
-      }
-      const tmpPath = `${this.modelCatalogPath}.tmp.${Date.now()}.${Math.random().toString(36).slice(2, 8)}`;
-      fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf-8');
-      fs.renameSync(tmpPath, this.modelCatalogPath);
-    } catch {
-      try {
-        fs.writeFileSync(this.modelCatalogPath, JSON.stringify(data, null, 2), 'utf-8');
-      } catch {}
-    }
+    this._writeJsonAtomic(this.modelCatalogPath, data);
   }
 
   /**

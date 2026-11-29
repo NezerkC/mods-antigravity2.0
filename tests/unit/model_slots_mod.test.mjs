@@ -2708,22 +2708,23 @@ describe('Dual-Slot Swarm Enforcement & Permission Guard Hooks', () => {
     }
   });
 
-  it('permission-guard.py blocks invoke_subagent, enforces exact Builder model on swarm, allows helpers and disabled mode', () => {
+  it('permission-guard.py allows platform subagents, auto-enforces Builder model on swarm via overwrite, allows helpers and disabled mode', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-dual-slot-guard-'));
     const slotsPath = path.join(tmpDir, 'model_slots.json');
     const catalogPath = path.join(tmpDir, 'model_catalog.json');
     const activeAgentsPath = path.join(tmpDir, 'active_agents.json');
     const guardScript = path.resolve('tools/hooks/permission-guard.py');
 
-    const runGuard = (toolName, args) => {
+    const runGuard = (toolName, args, conversationId = 'test-guard-conv') => {
       const out = execFileSync('python', [guardScript], {
         input: JSON.stringify({
-          conversationId: 'test-guard-conv',
+          conversationId,
           toolCall: { name: toolName, args }
         }),
         encoding: 'utf-8',
         env: {
           ...process.env,
+          ANTIGRAVITY_HOOK_SKIP_BADGE: '1',
           ANTIGRAVITY_MODEL_SLOTS_PATH: slotsPath,
           ANTIGRAVITY_MODEL_CATALOG_PATH: catalogPath,
           ANTIGRAVITY_ACTIVE_AGENTS_PATH: activeAgentsPath
@@ -2738,34 +2739,59 @@ describe('Dual-Slot Swarm Enforcement & Permission Guard Hooks', () => {
         JSON.stringify({
           planner: 'gemini-pro-orchestrator-g1-pro',
           builder: 'claude-sonnet-5-5-high',
-          enabled: true
+          enabled: true,
+          sessions: {
+            'session-override': {
+              planner: 'gemini-4-neon-xhigh',
+              builder: 'gemini-4-hydrogen-high'
+            }
+          }
         }),
         'utf-8'
       );
       fs.writeFileSync(catalogPath, JSON.stringify({ baseModels: [], modelCatalog: [], disabledModels: [] }), 'utf-8');
       fs.writeFileSync(activeAgentsPath, JSON.stringify({}), 'utf-8');
 
-      // 1. Denies invoke_subagent and cites active Builder model
+      // 1a. Allows native platform subagents (browser, image-generator) via invoke_subagent
+      assert.equal(
+        runGuard('invoke_subagent', { TypeName: 'browser', Model: 'flash', Prompt: 'open page' }).decision,
+        'allow'
+      );
+      assert.equal(
+        runGuard('invoke_subagent', { TypeName: 'image-generator', Prompt: 'make logo' }).decision,
+        'allow'
+      );
+
+      // 1b. Denies generic invoke_subagent delegations and cites active Builder model
       const denySubagent = runGuard('invoke_subagent', { TypeName: 'self', Model: 'flash', Prompt: 'fix bug' });
       assert.equal(denySubagent.decision, 'deny');
       assert.ok(denySubagent.reason.includes('claude-sonnet-5-5-high'), 'Deny reason must mention exact builder id');
 
-      // 2. Denies swarm add without model
-      const denyMissingModel = runGuard('swarm', { action: 'add', name: 'builder', brief: 'do work' });
-      assert.equal(denyMissingModel.decision, 'deny');
-      assert.ok(denyMissingModel.reason.includes('claude-sonnet-5-5-high'));
+      // 2. Auto-enforces Builder model on swarm add without model via overwrite (zero errors)
+      const overwriteMissingModel = runGuard('swarm', { action: 'add', name: 'builder', brief: 'do work' });
+      assert.equal(overwriteMissingModel.decision, 'allow');
+      assert.deepEqual(overwriteMissingModel.overwrite, { model: 'claude-sonnet-5-5-high' });
 
-      // 3. Denies swarm add with wrong model
-      const denyWrongModel = runGuard('swarm', {
+      // 3. Auto-enforces Builder model on swarm add with wrong model via overwrite
+      const overwriteWrongModel = runGuard('swarm', {
         action: 'add',
         name: 'builder',
         model: 'gemini-4-neon-low',
         brief: 'do work'
       });
-      assert.equal(denyWrongModel.decision, 'deny');
-      assert.ok(denyWrongModel.reason.includes('claude-sonnet-5-5-high'));
+      assert.equal(overwriteWrongModel.decision, 'allow');
+      assert.deepEqual(overwriteWrongModel.overwrite, { model: 'claude-sonnet-5-5-high' });
 
-      // 4. Allows swarm add with exact Builder model
+      // 3b. Resolves per-session Builder override when conversationId matches sessions map
+      const overwriteSession = runGuard(
+        'swarm',
+        { action: 'add', name: 'builder', brief: 'do work' },
+        'session-override'
+      );
+      assert.equal(overwriteSession.decision, 'allow');
+      assert.deepEqual(overwriteSession.overwrite, { model: 'gemini-4-hydrogen-high' });
+
+      // 4. Allows swarm add with exact Builder model without redundant overwrite
       const allowExactSwarm = runGuard('swarm', {
         action: 'add',
         name: 'builder',
@@ -2773,6 +2799,7 @@ describe('Dual-Slot Swarm Enforcement & Permission Guard Hooks', () => {
         brief: 'do work'
       });
       assert.equal(allowExactSwarm.decision, 'allow');
+      assert.equal(allowExactSwarm.overwrite, undefined);
 
       // 5. Allows swarm add for system helper narrator without model
       const allowNarrator = runGuard('swarm', {
