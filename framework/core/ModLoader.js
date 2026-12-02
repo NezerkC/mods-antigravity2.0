@@ -4562,7 +4562,8 @@ export class ModLoader {
               }
             }
             if (!missingSlot) {
-              const sidebarSlot = document.querySelector('.shrink-0 > .bg-sidebar') ||
+              const sidebarSlot = document.querySelector('[data-testid="title-menu-bar"]') ||
+                                  document.querySelector('.shrink-0 > .bg-sidebar') ||
                                   document.querySelector('.shrink-0.bg-sidebar .flex.items-center.bg-sidebar') ||
                                   document.querySelector('.shrink-0 .flex.items-center.bg-sidebar') ||
                                   document.querySelector('.shrink-0.bg-sidebar');

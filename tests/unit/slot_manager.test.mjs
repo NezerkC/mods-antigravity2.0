@@ -479,3 +479,31 @@ test('SlotManager - preserves mounted modNode innerHTML when HTML signature is u
   assert.equal(innerHtmlWrites, 0, 'Should not overwrite innerHTML when modNode already has child and matching signature');
   assert.ok(modNode.getAttribute('data-render-hash'), 'Mounted modNode must record data-render-hash attribute');
 });
+
+test('SlotManager - mounts menubar-actions onto [data-testid="title-menu-bar"] in Antigravity 2.37+ when bg-sidebar is absent', () => {
+  const root = createMockElement('div');
+  const shell = createMockElement('div', { class: 'shrink-0 flex' });
+  const canvas = createMockElement('div', { class: 'flex-1 min-w-0' });
+  const titleBar = createMockElement('div', {
+    class: 'flex items-center gap-0.5 pl-[11px] pr-1.5 h-full w-full',
+    'data-testid': 'title-menu-bar'
+  });
+
+  canvas.appendChild(titleBar);
+  shell.appendChild(canvas);
+  root.appendChild(shell);
+
+  const doc = createMockDocument(root);
+  const manager = new SlotManager();
+  const code = manager.generateMountCode({
+    slotId: 'menubar-actions',
+    modId: 'mods-manager',
+    htmlContent: '<button id="antigravity-mods-manager-trigger">Mods</button>'
+  });
+
+  new Function('document', code)(doc);
+
+  assert.equal(titleBar.children.length, 1);
+  assert.equal(titleBar.children[0].id, 'antigravity-slot-menubar-actions');
+  assert.ok(titleBar.children[0].querySelector('#antigravity-mod-mods-manager'));
+});

@@ -122,7 +122,8 @@ export class SlotManager {
           .map(anchor => ({ anchor, strategy: '${slot.strategy}' }));
 
         if (!anchorEntries.length && '${slotId}' === 'menubar-actions') {
-          const menubar = document.querySelector('.shrink-0.bg-sidebar .flex.items-center.bg-sidebar') ||
+          const menubar = document.querySelector('[data-testid="title-menu-bar"]') ||
+                          document.querySelector('.shrink-0.bg-sidebar .flex.items-center.bg-sidebar') ||
                           document.querySelector('.shrink-0 .flex.items-center.bg-sidebar') ||
                           document.querySelector('.shrink-0.bg-sidebar');
           if (menubar) {
