@@ -380,7 +380,7 @@ Service to manage Windows startup persistence and background lifecycle for Antig
 ---
 ## 5. Test Suite Mapping & Coverage
 
-Total verified tests: **313 tests** across **35 unit test files** and **1 functional integration test file**.
+Total verified tests: **314 tests** across **35 unit test files** and **1 functional integration test file**.
 
 | Test Suite File | Type | Tests | Target Under Test (SUT) | Sample / Primary Assertion |
 |---|:---:|:---:|---|---|
@@ -410,7 +410,7 @@ Total verified tests: **313 tests** across **35 unit test files** and **1 functi
 | `tests/unit/pr_ci_card.test.mjs` | **Unit** | 3 | `mods/git-graph/components/PrCiCardHtml.js` | renderPrCiCardHtml - renders active PR header with passing CI/CD badge and  |
 | `tests/unit/probe_tool.test.mjs` | **Unit** | 4 | `tools/probe.js` | ProbeTool - inspectDom dispatches query and returns evaluated structure |
 | `tests/unit/RemoteHostServer.test.mjs` | **Unit** | 3 | `framework/services/RemoteHostServer.js` | RemoteHostServer - health endpoint returns valid node metadata |
-| `tests/unit/slot_manager.test.mjs` | **Unit** | 14 | `framework/core/SlotManager.js` | SlotManager - provides default slot definitions |
+| `tests/unit/slot_manager.test.mjs` | **Unit** | 15 | `framework/core/SlotManager.js` | SlotManager - provides default slot definitions |
 | `tests/unit/style_isolator.test.mjs` | **Unit** | 6 | `framework/sdk/StyleIsolator.js` | StyleIsolator - scopes simple class selectors under root container |
 | `tests/unit/TailscaleDiscoveryService.test.mjs` | **Unit** | 5 | `framework/index.js` | TailscaleDiscoveryService - detects installed status correctly |
 | `tests/unit/telemetry_service.test.mjs` | **Unit** | 10 | `framework/services/TelemetryService.js`, `mods/context-tachometer/components/PopoverHtml.js` | TelemetryService - calculates empty metric snapshot |
