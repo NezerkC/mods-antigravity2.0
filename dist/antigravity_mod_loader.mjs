@@ -752,7 +752,6 @@ class SlotManager {
               anchorEntries = [{ anchor: searchFallback, strategy: 'after', isSearchHub: true }];
             } else {
               const menubar = document.querySelector('.shrink-0 > .bg-sidebar') ||
-                              document.querySelector('[data-testid="title-menu-bar"]') ||
                               document.querySelector('.shrink-0.bg-sidebar .flex.items-center.bg-sidebar') ||
                               document.querySelector('.shrink-0 .flex.items-center.bg-sidebar') ||
                               document.querySelector('.shrink-0.bg-sidebar');
@@ -761,6 +760,12 @@ class SlotManager {
               }
             }
           }
+          // Purge any legacy menubar-actions container left in the project title bar
+          document.querySelectorAll('[data-testid="title-menu-bar"]').forEach(tb => {
+            if (tb && typeof tb.querySelectorAll === 'function') {
+              tb.querySelectorAll('#${containerId}, .${containerId}').forEach(el => el.remove());
+            }
+          });
         }
 
         if (!anchorEntries.length && '${slotId}' === 'aux-pane-tab') {
@@ -838,6 +843,9 @@ class SlotManager {
             drawer.className = 'antigravity-shortcuts-hub-drawer';
             drawer.setAttribute('role', 'menu');
             drawer.setAttribute('aria-label', 'Quick Shortcuts Menu');
+            drawer.hidden = true;
+            drawer.style.display = 'none';
+            drawer.style.position = 'fixed';
             drawer.style.setProperty('app-region', 'no-drag');
             container.appendChild(drawer);
           }
@@ -3693,6 +3701,8 @@ class ModLoader {
         window.__closeShortcutsHub = function() {
           document.querySelectorAll('#antigravity-shortcuts-hub-drawer, .antigravity-shortcuts-hub-drawer').forEach(d => {
             d.classList.remove('open');
+            d.hidden = true;
+            if (d.style) d.style.display = 'none';
           });
           document.querySelectorAll('#antigravity-shortcuts-hub-trigger, .antigravity-shortcuts-hub-btn').forEach(b => {
             b.classList.remove('open');
@@ -3765,6 +3775,8 @@ class ModLoader {
             const clampedLeft = Math.max(8, Math.min(viewportW - drawerWidth - 8, preferredLeft));
             drawer.style.top = Math.round(rect.bottom + 6) + 'px';
             drawer.style.left = clampedLeft + 'px';
+            drawer.hidden = false;
+            drawer.style.display = 'flex';
             drawer.classList.add('open');
             btn.classList.add('open');
             btn.setAttribute('aria-expanded', 'true');
@@ -5538,8 +5550,13 @@ class ModLoader {
               if (prevAgent) slot.__lastAgentCompact = prevAgent.classList.contains('compact');
             });
 
-            // Permanently remove legacy duplicate unmanaged badges, speaker icon wrappers & misplaced non-flex slot containers
+            // Permanently remove legacy duplicate unmanaged badges, titlebar shortcuts, speaker icon wrappers & misplaced non-flex slot containers
             document.querySelectorAll('.antigravity-context-badge').forEach(el => el.remove());
+            document.querySelectorAll('[data-testid="title-menu-bar"]').forEach(tb => {
+              if (tb && typeof tb.querySelectorAll === 'function') {
+                tb.querySelectorAll('#antigravity-slot-menubar-actions, .antigravity-slot-menubar-actions').forEach(el => el.remove());
+              }
+            });
             document.querySelectorAll('.min-w-0:not(.flex) > #antigravity-slot-header-actions, .no-focus-agent-input > #antigravity-slot-header-actions').forEach(el => el.remove());
             document.querySelectorAll('#antigravity-voice-assistant-wrapper, .antigravity-voice-assistant-wrapper, #antigravity-voice-assistant-btn, #antigravity-mod-voice-assistant').forEach(el => el.remove());
             document.querySelectorAll('#antigravity-slot-chat-input-actions, .antigravity-slot-chat-input-actions').forEach(slot => {
@@ -5886,7 +5903,6 @@ class ModLoader {
               const searchSlotBtn = document.querySelector('button[data-testid="sidebar-search-button"]') ||
                                     document.querySelector('button[aria-label="Search Conversations"]');
               const sidebarSlot = searchSlotBtn ||
-                                  document.querySelector('[data-testid="title-menu-bar"]') ||
                                   document.querySelector('.shrink-0 > .bg-sidebar') ||
                                   document.querySelector('.shrink-0.bg-sidebar .flex.items-center.bg-sidebar') ||
                                   document.querySelector('.shrink-0 .flex.items-center.bg-sidebar') ||

@@ -481,7 +481,7 @@ test('SlotManager - preserves mounted modNode innerHTML when HTML signature is u
   assert.ok(modNode.getAttribute('data-render-hash'), 'Mounted modNode must record data-render-hash attribute');
 });
 
-test('SlotManager - mounts menubar-actions onto [data-testid="title-menu-bar"] in Antigravity 2.37+ when bg-sidebar is absent', () => {
+test('SlotManager - never mounts menubar-actions onto [data-testid="title-menu-bar"] and purges any legacy titlebar slot container', () => {
   const root = createMockElement('div');
   const shell = createMockElement('div', { class: 'shrink-0 flex' });
   const canvas = createMockElement('div', { class: 'flex-1 min-w-0' });
@@ -489,6 +489,8 @@ test('SlotManager - mounts menubar-actions onto [data-testid="title-menu-bar"] i
     class: 'flex items-center gap-0.5 pl-[11px] pr-1.5 h-full w-full',
     'data-testid': 'title-menu-bar'
   });
+  const staleSlot = createMockElement('div', { id: 'antigravity-slot-menubar-actions' });
+  titleBar.appendChild(staleSlot);
 
   canvas.appendChild(titleBar);
   shell.appendChild(canvas);
@@ -504,9 +506,7 @@ test('SlotManager - mounts menubar-actions onto [data-testid="title-menu-bar"] i
 
   new Function('document', code)(doc);
 
-  assert.equal(titleBar.children.length, 1);
-  assert.equal(titleBar.children[0].id, 'antigravity-slot-menubar-actions');
-  assert.ok(titleBar.children[0].querySelector('#antigravity-mod-mods-manager'));
+  assert.equal(titleBar.children.length, 0, 'Legacy menubar-actions in title-menu-bar must be purged and never remounted there');
 });
 
 test('SlotManager - mounts menubar-actions as a 28x28 native Shortcuts Hub right after button[data-testid="sidebar-search-button"] and houses mods inside #antigravity-shortcuts-hub-drawer', () => {

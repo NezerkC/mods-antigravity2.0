@@ -352,7 +352,6 @@ export class SlotManager {
               anchorEntries = [{ anchor: searchFallback, strategy: 'after', isSearchHub: true }];
             } else {
               const menubar = document.querySelector('.shrink-0 > .bg-sidebar') ||
-                              document.querySelector('[data-testid="title-menu-bar"]') ||
                               document.querySelector('.shrink-0.bg-sidebar .flex.items-center.bg-sidebar') ||
                               document.querySelector('.shrink-0 .flex.items-center.bg-sidebar') ||
                               document.querySelector('.shrink-0.bg-sidebar');
@@ -361,6 +360,12 @@ export class SlotManager {
               }
             }
           }
+          // Purge any legacy menubar-actions container left in the project title bar
+          document.querySelectorAll('[data-testid="title-menu-bar"]').forEach(tb => {
+            if (tb && typeof tb.querySelectorAll === 'function') {
+              tb.querySelectorAll('#${containerId}, .${containerId}').forEach(el => el.remove());
+            }
+          });
         }
 
         if (!anchorEntries.length && '${slotId}' === 'aux-pane-tab') {
@@ -438,6 +443,9 @@ export class SlotManager {
             drawer.className = 'antigravity-shortcuts-hub-drawer';
             drawer.setAttribute('role', 'menu');
             drawer.setAttribute('aria-label', 'Quick Shortcuts Menu');
+            drawer.hidden = true;
+            drawer.style.display = 'none';
+            drawer.style.position = 'fixed';
             drawer.style.setProperty('app-region', 'no-drag');
             container.appendChild(drawer);
           }
