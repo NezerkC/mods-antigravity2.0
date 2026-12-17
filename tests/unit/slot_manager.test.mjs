@@ -11,7 +11,8 @@ test('SlotManager - provides default slot definitions', () => {
 
   const menubarSlot = manager.getSlot('menubar-actions');
   assert.ok(menubarSlot);
-  assert.equal(menubarSlot.strategy, 'append');
+  assert.equal(menubarSlot.selector, 'button[data-testid="sidebar-search-button"]');
+  assert.equal(menubarSlot.strategy, 'after');
 
   const auxPaneSlot = manager.getSlot('aux-pane-tab');
   assert.ok(auxPaneSlot);
@@ -506,4 +507,77 @@ test('SlotManager - mounts menubar-actions onto [data-testid="title-menu-bar"] i
   assert.equal(titleBar.children.length, 1);
   assert.equal(titleBar.children[0].id, 'antigravity-slot-menubar-actions');
   assert.ok(titleBar.children[0].querySelector('#antigravity-mod-mods-manager'));
+});
+
+test('SlotManager - mounts menubar-actions as a 28x28 native Shortcuts Hub right after button[data-testid="sidebar-search-button"] and houses mods inside #antigravity-shortcuts-hub-drawer', () => {
+  const root = createMockElement('div');
+  const topLeftCluster = createMockElement('div', { class: 'absolute left-0 top-0 flex items-center shrink-0 z-50' });
+  const row = createMockElement('div', { class: 'flex items-center gap-1' });
+  const sidebarToggle = createMockElement('button', { 'data-testid': 'sidebar-toggle' });
+  const searchBtn = createMockElement('button', {
+    'data-testid': 'sidebar-search-button',
+    'aria-label': 'Search Conversations',
+    class: 'agy-button agy-button-icon-lg h-7 w-7'
+  });
+
+  row.appendChild(sidebarToggle);
+  row.appendChild(searchBtn);
+  topLeftCluster.appendChild(row);
+  root.appendChild(topLeftCluster);
+
+  // Also include a title-menu-bar elsewhere to prove search button takes strict precedence and never injects into titlebar
+  const titleBar = createMockElement('div', { 'data-testid': 'title-menu-bar', class: 'flex items-center' });
+  root.appendChild(titleBar);
+
+  const doc = createMockDocument(root);
+  const manager = new SlotManager();
+
+  const mountMods = new Function('document', manager.generateMountCode({
+    slotId: 'menubar-actions',
+    modId: 'mods-manager',
+    htmlContent: '<button id="antigravity-mods-manager-trigger">Mods</button>'
+  }));
+  const mountSlots = new Function('document', manager.generateMountCode({
+    slotId: 'menubar-actions',
+    modId: 'model-slots',
+    htmlContent: '<div id="antigravity-model-slots-group">Slots</div>'
+  }));
+  const mountPitWall = new Function('document', manager.generateMountCode({
+    slotId: 'menubar-actions',
+    modId: 'pit-wall',
+    htmlContent: '<button id="antigravity-pit-wall-trigger">Pit Wall</button>'
+  }));
+
+  mountMods(doc);
+  mountSlots(doc);
+  mountPitWall(doc);
+  // Idempotent re-run
+  mountMods(doc);
+  mountSlots(doc);
+  mountPitWall(doc);
+
+  assert.equal(titleBar.children.length, 0, 'Must never mount shortcuts in title-menu-bar when sidebar-search-button exists');
+  assert.equal(row.children.length, 3, 'Row must contain sidebar-toggle, sidebar-search-button, and menubar-actions hub');
+  assert.equal(row.children[1], searchBtn);
+
+  const hubSlot = row.children[2];
+  assert.equal(hubSlot.id, 'antigravity-slot-menubar-actions');
+  assert.equal(hubSlot.getAttribute('data-hub-mode'), 'true');
+  assert.equal(hubSlot.style.width, '28px');
+  assert.equal(hubSlot.style.height, '28px');
+
+  const trigger = hubSlot.querySelector('#antigravity-shortcuts-hub-trigger');
+  const drawer = hubSlot.querySelector('#antigravity-shortcuts-hub-drawer');
+  assert.ok(trigger, '28x28 native Shortcuts Hub trigger button must exist');
+  assert.ok(trigger.className.includes('agy-button-icon-lg'), 'Trigger must share native agy-button-icon-lg classes with search button');
+  assert.ok(drawer, 'Shortcuts Hub popover drawer must exist');
+  assert.equal(drawer.children.length, 3, 'All 3 menubar mods must be housed inside the Hub drawer');
+  assert.ok(drawer.querySelector('#antigravity-mod-mods-manager'));
+  assert.ok(drawer.querySelector('#antigravity-mod-model-slots'));
+  assert.ok(drawer.querySelector('#antigravity-mod-pit-wall'));
+
+  const coreCss = SlotManager.getCoreSlotCss();
+  assert.ok(coreCss.includes('--static-cluster-width: 222px'));
+  assert.ok(coreCss.includes('#antigravity-shortcuts-hub-trigger'));
+  assert.ok(coreCss.includes('#antigravity-shortcuts-hub-drawer.open'));
 });

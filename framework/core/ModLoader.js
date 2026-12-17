@@ -65,7 +65,7 @@ export class ModLoader {
   buildInjectionPayload(context = {}) {
     const mods = this.getRegisteredMods();
     const mountSnippets = [];
-    const combinedStyles = [];
+    const combinedStyles = [SlotManager.getCoreSlotCss()];
 
     for (const mod of mods) {
       const modId = mod.manifest.id;
@@ -391,6 +391,9 @@ export class ModLoader {
             pwPortal.__currentBtn = null;
           }
           document.querySelectorAll('.antigravity-pit-wall-btn.open').forEach(b => b.classList.remove('open'));
+          if (typeof window.__closeShortcutsHub === 'function') {
+            window.__closeShortcutsHub();
+          }
 
           document.querySelectorAll('.antigravity-agent-badge.open').forEach(b => b.classList.remove('open'));
           portal.classList.remove('open');
@@ -1488,10 +1491,21 @@ export class ModLoader {
             }
           });
 
-          // 2. Highlight menubar Planner button subtly when sync is broken
+          // 2. Highlight menubar Planner button and compact Shortcuts Hub dot subtly when sync is broken
           document.querySelectorAll('.antigravity-model-slot-btn[data-slot-role="planner"]').forEach(btn => {
             if (btn.classList) {
               btn.classList.toggle('is-desynced', !synced);
+            }
+          });
+          document.querySelectorAll('.antigravity-shortcuts-hub-btn').forEach(hubBtn => {
+            if (hubBtn.classList) {
+              hubBtn.classList.toggle('has-desync', !synced);
+            }
+            const hubTitle = synced
+              ? 'Quick Shortcuts'
+              : 'Quick Shortcuts (Chat model desynced from Planner)';
+            if (hubBtn.getAttribute('title') !== hubTitle) {
+              hubBtn.setAttribute('title', hubTitle);
             }
           });
 
@@ -2231,7 +2245,8 @@ export class ModLoader {
             'antigravity-git-panel-host',
             'antigravity-agent-dropdown-portal',
             'antigravity-tachometer-popover-portal',
-            'antigravity-mods-manager-portal'
+            'antigravity-mods-manager-portal',
+            'antigravity-shortcuts-hub-drawer'
           ];
 
           const isExcludedContainer = (el) => {
@@ -2476,13 +2491,94 @@ export class ModLoader {
             window.__closeGitGraphPanel();
           }
           const modelSlotsEnabled = localStorage.getItem('__antigravity_mod_enabled_model-slots') !== 'false';
-          document.querySelectorAll('.antigravity-model-slots-group').forEach(b => {
+          document.querySelectorAll('.antigravity-model-slots-group, #antigravity-mod-model-slots').forEach(b => {
             b.style.display = modelSlotsEnabled ? 'inline-flex' : 'none';
           });
           const pitWallEnabled = localStorage.getItem('__antigravity_mod_enabled_pit-wall') !== 'false';
-          document.querySelectorAll('.antigravity-pit-wall-btn').forEach(b => {
+          document.querySelectorAll('.antigravity-pit-wall-btn, #antigravity-mod-pit-wall').forEach(b => {
             b.style.display = pitWallEnabled ? 'inline-flex' : 'none';
           });
+        };
+
+        window.__closeShortcutsHub = function() {
+          document.querySelectorAll('#antigravity-shortcuts-hub-drawer, .antigravity-shortcuts-hub-drawer').forEach(d => {
+            d.classList.remove('open');
+          });
+          document.querySelectorAll('#antigravity-shortcuts-hub-trigger, .antigravity-shortcuts-hub-btn').forEach(b => {
+            b.classList.remove('open');
+            b.setAttribute('aria-expanded', 'false');
+          });
+        };
+
+        window.__toggleShortcutsHub = function(e, btnEl) {
+          if (e) {
+            e.stopPropagation();
+            e.preventDefault();
+          }
+          const btn = btnEl || (e ? e.currentTarget : document.getElementById('antigravity-shortcuts-hub-trigger'));
+          if (!btn) return;
+          const container = btn.parentElement;
+          const drawer = (container && typeof container.querySelector === 'function' ? container.querySelector('#antigravity-shortcuts-hub-drawer') : null) ||
+                         document.getElementById('antigravity-shortcuts-hub-drawer');
+          if (!drawer) return;
+
+          const isCurrentOpen = drawer.classList.contains('open');
+
+          const aPortal = document.getElementById('antigravity-agent-dropdown-portal');
+          if (aPortal) {
+            aPortal.classList.remove('open');
+            aPortal.__currentBadge = null;
+          }
+          document.querySelectorAll('.antigravity-agent-badge.open').forEach(b => b.classList.remove('open'));
+
+          const tachPortal = document.getElementById('antigravity-tachometer-popover-portal');
+          if (tachPortal) {
+            tachPortal.classList.remove('open');
+            tachPortal.__currentBadge = null;
+          }
+          document.querySelectorAll('.antigravity-tachometer-badge.open').forEach(b => b.classList.remove('open'));
+
+          const pwPortal = document.getElementById('antigravity-pit-wall-portal');
+          if (pwPortal) {
+            pwPortal.classList.remove('open');
+            pwPortal.__currentBtn = null;
+            if (typeof window.__hidePitWallTooltip === 'function') {
+              window.__hidePitWallTooltip();
+            }
+          }
+          document.querySelectorAll('.antigravity-pit-wall-btn.open').forEach(b => b.classList.remove('open'));
+
+          const msPortal = document.getElementById('antigravity-model-slot-dropdown-portal');
+          if (msPortal) {
+            msPortal.classList.remove('open');
+            msPortal.__currentBtn = null;
+          }
+          document.querySelectorAll('.antigravity-model-slot-btn.open').forEach(b => b.classList.remove('open'));
+
+          const mPortal = document.getElementById('antigravity-mods-manager-portal');
+          if (mPortal) {
+            mPortal.classList.remove('open');
+            mPortal.__currentBtn = null;
+          }
+          document.querySelectorAll('.antigravity-mods-manager-btn.open').forEach(b => b.classList.remove('open'));
+
+          window.__closeShortcutsHub();
+
+          if (!isCurrentOpen) {
+            if (typeof window.__updateMenubarSlotButtons === 'function' && typeof window.__getActiveMenubarSlotModels === 'function') {
+              window.__updateMenubarSlotButtons(window.__getActiveMenubarSlotModels());
+            }
+            const rect = btn.getBoundingClientRect();
+            const drawerWidth = 308;
+            const viewportW = window.innerWidth || 1200;
+            const preferredLeft = rect.left < 260 ? 8 : Math.round(rect.left);
+            const clampedLeft = Math.max(8, Math.min(viewportW - drawerWidth - 8, preferredLeft));
+            drawer.style.top = Math.round(rect.bottom + 6) + 'px';
+            drawer.style.left = clampedLeft + 'px';
+            drawer.classList.add('open');
+            btn.classList.add('open');
+            btn.setAttribute('aria-expanded', 'true');
+          }
         };
 
         window.__toggleModsManagerPanel = function(e, btnEl) {
@@ -2514,6 +2610,13 @@ export class ModLoader {
             pwPortal.__currentBtn = null;
           }
           document.querySelectorAll('.antigravity-pit-wall-btn.open').forEach(b => b.classList.remove('open'));
+
+          const msPortal = document.getElementById('antigravity-model-slot-dropdown-portal');
+          if (msPortal) {
+            msPortal.classList.remove('open');
+            msPortal.__currentBtn = null;
+          }
+          document.querySelectorAll('.antigravity-model-slot-btn.open').forEach(b => b.classList.remove('open'));
 
           let portal = document.getElementById('antigravity-mods-manager-portal');
           if (!portal) {
@@ -2709,6 +2812,9 @@ export class ModLoader {
           portal.__currentBtn = null;
           if (typeof window.__hidePitWallTooltip === 'function') {
             window.__hidePitWallTooltip();
+          }
+          if (typeof window.__closeShortcutsHub === 'function') {
+            window.__closeShortcutsHub();
           }
 
           const bindPitWallClose = () => {
@@ -3684,6 +3790,9 @@ export class ModLoader {
             pwPortal.__currentBtn = null;
           }
           document.querySelectorAll('.antigravity-pit-wall-btn.open').forEach(b => b.classList.remove('open'));
+          if (typeof window.__closeShortcutsHub === 'function') {
+            window.__closeShortcutsHub();
+          }
 
 
           let portal = document.getElementById('antigravity-tachometer-popover-portal');
@@ -4092,6 +4201,16 @@ export class ModLoader {
             document.querySelectorAll('.antigravity-tachometer-badge.open').forEach(b => b.classList.remove('open'));
           }
 
+          const isHubBtn = clickTarget.closest('#antigravity-shortcuts-hub-trigger, .antigravity-shortcuts-hub-btn');
+          const isHubDrawer = clickTarget.closest('#antigravity-shortcuts-hub-drawer, .antigravity-shortcuts-hub-drawer');
+          const isModsPortalForHub = clickTarget.closest('#antigravity-mods-manager-portal');
+          const isModelPortalForHub = clickTarget.closest('#antigravity-model-slot-dropdown-portal');
+          if (!isHubBtn && !isHubDrawer && !isModsPortalForHub && !isModelPortalForHub) {
+            if (typeof window.__closeShortcutsHub === 'function') {
+              window.__closeShortcutsHub();
+            }
+          }
+
           const isModsBtn = clickTarget.closest('.antigravity-mods-manager-btn');
           const isModsPortal = clickTarget.closest('#antigravity-mods-manager-portal');
           if (!isModsBtn && !isModsPortal) {
@@ -4196,6 +4315,9 @@ export class ModLoader {
               }
             }
             document.querySelectorAll('.antigravity-pit-wall-btn.open').forEach(b => b.classList.remove('open'));
+            if (typeof window.__closeShortcutsHub === 'function') {
+              window.__closeShortcutsHub();
+            }
           }
         };
 
@@ -4292,6 +4414,15 @@ export class ModLoader {
             btn.__gitClickBound = true;
             btn.addEventListener('click', (e) => {
               window.__toggleGitGraphPanel(e, btn);
+            });
+          });
+
+          // Bind Shortcuts Hub trigger (native 28x28 button next to sidebar search)
+          document.querySelectorAll('#antigravity-shortcuts-hub-trigger, .antigravity-shortcuts-hub-btn').forEach(btn => {
+            if (btn.__shortcutsHubClickBound) return;
+            btn.__shortcutsHubClickBound = true;
+            btn.addEventListener('click', (e) => {
+              window.__toggleShortcutsHub(e, btn);
             });
           });
 
@@ -4562,12 +4693,18 @@ export class ModLoader {
               }
             }
             if (!missingSlot) {
-              const sidebarSlot = document.querySelector('[data-testid="title-menu-bar"]') ||
+              const searchSlotBtn = document.querySelector('button[data-testid="sidebar-search-button"]') ||
+                                    document.querySelector('button[aria-label="Search Conversations"]');
+              const sidebarSlot = searchSlotBtn ||
+                                  document.querySelector('[data-testid="title-menu-bar"]') ||
                                   document.querySelector('.shrink-0 > .bg-sidebar') ||
                                   document.querySelector('.shrink-0.bg-sidebar .flex.items-center.bg-sidebar') ||
                                   document.querySelector('.shrink-0 .flex.items-center.bg-sidebar') ||
                                   document.querySelector('.shrink-0.bg-sidebar');
-              if (sidebarSlot && !document.querySelector('.antigravity-slot-menubar-actions, #antigravity-slot-menubar-actions')) {
+              const existingMenubarSlot = document.querySelector('.antigravity-slot-menubar-actions, #antigravity-slot-menubar-actions');
+              if (sidebarSlot && !existingMenubarSlot) {
+                missingSlot = true;
+              } else if (searchSlotBtn && existingMenubarSlot && existingMenubarSlot.getAttribute('data-hub-mode') !== 'true') {
                 missingSlot = true;
               }
             }

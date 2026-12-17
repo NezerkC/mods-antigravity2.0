@@ -973,4 +973,7 @@ test('ModLoader - observer checks real slot IDs and ignores self-mutations to av
   assert.ok(!script.includes('#antigravity-slot-aux-pane-tabs'));
   assert.ok(script.includes('window.__antigravityIsMountingMods'));
   assert.ok(script.includes('isOwnedModNode'));
+  assert.ok(script.includes('window.__toggleShortcutsHub'));
+  assert.ok(script.includes('window.__closeShortcutsHub'));
+  assert.ok(script.includes('button[data-testid="sidebar-search-button"]'));
 });

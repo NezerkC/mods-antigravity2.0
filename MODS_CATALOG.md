@@ -21,9 +21,9 @@ Antigravity 2.0 UI mods mount cleanly into Electron DOM slots via non-destructiv
 | `agent-selector` | **Agent Role Selector** | `2.0.0` | 45 | `header-actions` | `button[data-testid="model-selector-trigger"]` | `after` | 3 | 20.3 KB |
 | `context-tachometer` | **Context Window Tachometer** | `2.0.0` | 50 | `header-actions` | `button[data-testid="model-selector-trigger"]` | `after` | 2 | 4.2 KB |
 | `git-graph` | **Git & GitHub Topological Graph** | `2.0.0` | 60 | `aux-pane-tab` | `button[data-testid="aux-pane-new-tab-button"]` | `before` | 3 | 34.7 KB |
-| `model-slots` | **Planner & Builder Model Slots** | `1.0.0` | 90 | `menubar-actions` | `.shrink-0 > .bg-sidebar` | `append` | 1 | 23.4 KB |
-| `mods-manager` | **Mods Manager** | `2.0.0` | 100 | `menubar-actions` | `.shrink-0 > .bg-sidebar` | `append` | 1 | 10.4 KB |
-| `pit-wall` | **Pit Wall Telemetry & Cost Analytics** | `1.0.0` | 85 | `menubar-actions` | `.shrink-0 > .bg-sidebar` | `append` | 1 | 14.3 KB |
+| `model-slots` | **Planner & Builder Model Slots** | `1.0.0` | 90 | `menubar-actions` | `button[data-testid="sidebar-search-button"]` | `after` | 1 | 23.4 KB |
+| `mods-manager` | **Mods Manager** | `2.0.0` | 100 | `menubar-actions` | `button[data-testid="sidebar-search-button"]` | `after` | 1 | 10.4 KB |
+| `pit-wall` | **Pit Wall Telemetry & Cost Analytics** | `1.0.0` | 85 | `menubar-actions` | `button[data-testid="sidebar-search-button"]` | `after` | 1 | 14.9 KB |
 | `my-custom-mod` | **My Custom Mod** | `1.0.0` | 10 | `header-actions` | `button[data-testid="model-selector-trigger"]` | `after` | 0 | 0.5 KB |
 | `voice-assistant` | **Voice Assistant** | `1.0.0` | 40 | `chat-input-actions` | `button[aria-label="Record voice memo"]` | `before` | 1 | 12.4 KB |
 
@@ -51,14 +51,14 @@ Antigravity 2.0 UI mods mount cleanly into Electron DOM slots via non-destructiv
 
 #### Mod: `model-slots` (Planner & Builder Model Slots)
 - **Description:** Dual menubar selectors to assign any model as Planner or Builder across actions
-- **Primary Slot:** `menubar-actions` (injects `append` target `.shrink-0 > .bg-sidebar`)
+- **Primary Slot:** `menubar-actions` (injects `after` target `button[data-testid="sidebar-search-button"]`)
 - **Priority:** 90
 - **Components:** `mods/model-slots/components/ModelSlotsHtml.js`
 - **Styles:** `mods/model-slots/styles.css` (23955 bytes)
 
 #### Mod: `mods-manager` (Mods Manager)
 - **Description:** Panel de control y switches para activar o desactivar mods y persistencia en Antigravity.
-- **Primary Slot:** `menubar-actions` (injects `append` target `.shrink-0 > .bg-sidebar`)
+- **Primary Slot:** `menubar-actions` (injects `after` target `button[data-testid="sidebar-search-button"]`)
 - **Priority:** 100
 - **Author:** Victor Manuel Martinez Munoz
 - **Components:** `mods/mods-manager/components/ModsManagerHtml.js`
@@ -66,10 +66,10 @@ Antigravity 2.0 UI mods mount cleanly into Electron DOM slots via non-destructiv
 
 #### Mod: `pit-wall` (Pit Wall Telemetry & Cost Analytics)
 - **Description:** Desktop UI Mod for Antigravity.
-- **Primary Slot:** `menubar-actions` (injects `append` target `.shrink-0 > .bg-sidebar`)
+- **Primary Slot:** `menubar-actions` (injects `after` target `button[data-testid="sidebar-search-button"]`)
 - **Priority:** 85
 - **Components:** `mods/pit-wall/components/PitWallHtml.js`
-- **Styles:** `mods/pit-wall/styles.css` (14627 bytes)
+- **Styles:** `mods/pit-wall/styles.css` (15211 bytes)
 
 #### Mod: `my-custom-mod` (My Custom Mod)
 - **Description:** A starter boilerplate mod for Antigravity 2.0 desktop UI
@@ -97,7 +97,7 @@ Registered in `framework/core/SlotManager.js`. Mods declare one of these slots t
 | `floating-dock` | `body` | `append` | *(none)* | Detached floating container anchored directly to DOM body. |
 | `header-actions` | `button[data-testid="model-selector-trigger"]` | `after` | `agent-selector`, `context-tachometer`, `my-custom-mod` | Header action row next to the model selection trigger. |
 | `header-right` | `header, [role="banner"]` | `append` | *(none)* | Top-right corner of the global application banner. |
-| `menubar-actions` | `.shrink-0 > .bg-sidebar` | `append` | `model-slots`, `mods-manager`, `pit-wall` | Sidebar navigation action strip for persistent mod icons and menus. |
+| `menubar-actions` | `button[data-testid="sidebar-search-button"]` | `after` | `model-slots`, `mods-manager`, `pit-wall` | Sidebar navigation action strip for persistent mod icons and menus. |
 | `status-bar` | `footer, [data-testid="status-bar"]` | `append` | *(none)* | Footer status bar container for telemetry summaries and background statuses. |
 
 ---
@@ -188,6 +188,7 @@ Manages target UI slots in the Antigravity 2.0 DOM and generates collision-free 
 | `getSlot()` | `getSlot(slotId)` | `void` | Retrieves definition for a given slot. |
 | `getContainerId()` | `getContainerId(slotId)` | `{string}` | Gets deterministic DOM element ID for a slot container. |
 | `static` `computeHtmlSignature()` | `computeHtmlSignature(html)` | `{string}` | Computes a deterministic content signature to skip redundant innerHTML writes. |
+| `static` `getCoreSlotCss()` | `getCoreSlotCss()` | `{string}` | Returns framework-level CSS for native slot containers and the compact 28x28 Shortcuts Hub mounted next to Antigravity's sidebar search button. |
 | `static` `generateMountSnippet()` | `generateMountSnippet(slotId, modId, htmlContent)` | `{string}` | Generates browser-executable JavaScript to mount a mod within a target slot using default SlotManager definitions. |
 | `generateMountSnippet()` | `generateMountSnippet(slotId, modId, htmlContent)` | `{string}` | Generates browser-executable JavaScript to mount a mod within a target slot across ALL conversation tabs and split panels matching the selector. |
 | `generateMountCode()` | `generateMountCode({ slotId, modId, htmlContent })` | `{string} Executable JavaScript.` | Generates browser-executable JavaScript to mount a mod within a target slot across ALL conversation tabs and split panels matching the selector. |
@@ -380,7 +381,7 @@ Service to manage Windows startup persistence and background lifecycle for Antig
 ---
 ## 5. Test Suite Mapping & Coverage
 
-Total verified tests: **314 tests** across **35 unit test files** and **1 functional integration test file**.
+Total verified tests: **315 tests** across **35 unit test files** and **1 functional integration test file**.
 
 | Test Suite File | Type | Tests | Target Under Test (SUT) | Sample / Primary Assertion |
 |---|:---:|:---:|---|---|
@@ -410,7 +411,7 @@ Total verified tests: **314 tests** across **35 unit test files** and **1 functi
 | `tests/unit/pr_ci_card.test.mjs` | **Unit** | 3 | `mods/git-graph/components/PrCiCardHtml.js` | renderPrCiCardHtml - renders active PR header with passing CI/CD badge and  |
 | `tests/unit/probe_tool.test.mjs` | **Unit** | 4 | `tools/probe.js` | ProbeTool - inspectDom dispatches query and returns evaluated structure |
 | `tests/unit/RemoteHostServer.test.mjs` | **Unit** | 3 | `framework/services/RemoteHostServer.js` | RemoteHostServer - health endpoint returns valid node metadata |
-| `tests/unit/slot_manager.test.mjs` | **Unit** | 15 | `framework/core/SlotManager.js` | SlotManager - provides default slot definitions |
+| `tests/unit/slot_manager.test.mjs` | **Unit** | 16 | `framework/core/SlotManager.js` | SlotManager - provides default slot definitions |
 | `tests/unit/style_isolator.test.mjs` | **Unit** | 6 | `framework/sdk/StyleIsolator.js` | StyleIsolator - scopes simple class selectors under root container |
 | `tests/unit/TailscaleDiscoveryService.test.mjs` | **Unit** | 5 | `framework/index.js` | TailscaleDiscoveryService - detects installed status correctly |
 | `tests/unit/telemetry_service.test.mjs` | **Unit** | 10 | `framework/services/TelemetryService.js`, `mods/context-tachometer/components/PopoverHtml.js` | TelemetryService - calculates empty metric snapshot |

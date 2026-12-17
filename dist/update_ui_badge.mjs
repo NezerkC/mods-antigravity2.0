@@ -418,8 +418,8 @@ class SlotManager {
         strategy: 'append'
       }],
       ['menubar-actions', {
-        selector: '.shrink-0 > .bg-sidebar',
-        strategy: 'append'
+        selector: 'button[data-testid="sidebar-search-button"]',
+        strategy: 'after'
       }],
       ['status-bar', {
         selector: 'footer, [data-testid="status-bar"]',
@@ -491,6 +491,224 @@ class SlotManager {
   }
 
   /**
+   * Returns framework-level CSS for native slot containers and the compact
+   * 28x28 Shortcuts Hub mounted next to Antigravity's sidebar search button.
+   * @returns {string}
+   */
+  static getCoreSlotCss() {
+    return `
+      body:has(#antigravity-slot-menubar-actions[data-hub-mode="true"]) .agy-layout-vars {
+        --static-cluster-width: 222px;
+      }
+
+      #antigravity-slot-menubar-actions[data-hub-mode="true"] {
+        position: relative !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 28px !important;
+        height: 28px !important;
+        min-width: 28px !important;
+        max-width: 28px !important;
+        flex-shrink: 0 !important;
+        gap: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        app-region: no-drag !important;
+        -webkit-app-region: no-drag !important;
+      }
+
+      #antigravity-shortcuts-hub-trigger,
+      .antigravity-shortcuts-hub-btn {
+        position: relative !important;
+        width: 28px !important;
+        height: 28px !important;
+        min-width: 28px !important;
+        min-height: 28px !important;
+        max-width: 28px !important;
+        max-height: 28px !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+        border-radius: var(--nux-radius-pill, 9999px) !important;
+        background: transparent !important;
+        color: var(--secondary-foreground, rgba(147, 161, 161, 0.9)) !important;
+        cursor: pointer !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-shrink: 0 !important;
+        outline: none !important;
+        user-select: none !important;
+        app-region: no-drag !important;
+        -webkit-app-region: no-drag !important;
+        transition: background-color 0.15s ease, color 0.15s ease !important;
+      }
+
+      #antigravity-shortcuts-hub-trigger:hover,
+      #antigravity-shortcuts-hub-trigger:focus-visible,
+      #antigravity-shortcuts-hub-trigger.open,
+      .antigravity-shortcuts-hub-btn:hover,
+      .antigravity-shortcuts-hub-btn:focus-visible,
+      .antigravity-shortcuts-hub-btn.open {
+        background: var(--secondary, rgba(255, 255, 255, 0.115)) !important;
+        color: var(--foreground, #ffffff) !important;
+      }
+
+      .antigravity-shortcuts-hub-icon-wrap {
+        position: relative !important;
+        width: 18px !important;
+        height: 18px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        pointer-events: none !important;
+      }
+
+      .antigravity-shortcuts-hub-dot {
+        position: absolute !important;
+        top: 4px !important;
+        right: 4px !important;
+        width: 5px !important;
+        height: 5px !important;
+        border-radius: 9999px !important;
+        background: #fbbf24 !important;
+        box-shadow: 0 0 5px rgba(251, 191, 36, 0.75) !important;
+        display: none !important;
+        pointer-events: none !important;
+      }
+
+      .antigravity-shortcuts-hub-btn.has-desync .antigravity-shortcuts-hub-dot {
+        display: block !important;
+      }
+
+      #antigravity-shortcuts-hub-drawer,
+      .antigravity-shortcuts-hub-drawer {
+        position: fixed !important;
+        z-index: 999999 !important;
+        width: 308px !important;
+        max-width: calc(100vw - 16px) !important;
+        padding: 8px !important;
+        box-sizing: border-box !important;
+        background: #161822 !important;
+        background: color-mix(in srgb, var(--sidebar, #161822) 92%, #0b0d13) !important;
+        -webkit-backdrop-filter: blur(18px) saturate(1.4) !important;
+        backdrop-filter: blur(18px) saturate(1.4) !important;
+        border: 1px solid var(--border, rgba(255, 255, 255, 0.12)) !important;
+        border-radius: 12px !important;
+        box-shadow: 0 18px 44px -10px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
+        display: none !important;
+        app-region: no-drag !important;
+        -webkit-app-region: no-drag !important;
+      }
+
+      #antigravity-shortcuts-hub-drawer.open,
+      .antigravity-shortcuts-hub-drawer.open {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        gap: 6px !important;
+        animation: agyShortcutsHubPopIn 0.14s cubic-bezier(0, 0, 0.2, 1) forwards;
+      }
+
+      @keyframes agyShortcutsHubPopIn {
+        from {
+          opacity: 0;
+          transform: translateY(-4px) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      #antigravity-shortcuts-hub-drawer > #antigravity-mod-model-slots {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        height: auto !important;
+        order: 1 !important;
+      }
+
+      #antigravity-shortcuts-hub-drawer #antigravity-model-slots-group,
+      #antigravity-shortcuts-hub-drawer .antigravity-model-slots-group {
+        display: flex !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        gap: 4px !important;
+      }
+
+      #antigravity-shortcuts-hub-drawer .antigravity-model-slot-btn {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        height: 28px !important;
+        padding: 0 8px !important;
+        border-radius: 8px !important;
+        background: var(--sidebar-muted, rgba(255, 255, 255, 0.06)) !important;
+        border: 1px solid var(--border, rgba(255, 255, 255, 0.1)) !important;
+        color: var(--foreground, #e2e8f0) !important;
+      }
+
+      #antigravity-shortcuts-hub-drawer .antigravity-model-slot-btn:hover {
+        background: var(--secondary, rgba(255, 255, 255, 0.12)) !important;
+        color: var(--foreground, #ffffff) !important;
+      }
+
+      #antigravity-shortcuts-hub-drawer .antigravity-model-slot-btn .model-slot-value {
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        flex: 1 1 auto !important;
+        text-align: left !important;
+        color: var(--foreground, #ffffff) !important;
+      }
+
+      #antigravity-shortcuts-hub-drawer .antigravity-model-slot-btn .model-slot-caret {
+        margin-left: auto !important;
+        flex-shrink: 0 !important;
+      }
+
+      #antigravity-shortcuts-hub-drawer .antigravity-planner-sync-btn {
+        height: 28px !important;
+        min-width: 28px !important;
+        border-radius: 8px !important;
+      }
+
+      #antigravity-shortcuts-hub-drawer > #antigravity-mod-pit-wall {
+        order: 2 !important;
+        flex: 1 1 120px !important;
+        min-width: 0 !important;
+        height: 28px !important;
+      }
+
+      #antigravity-shortcuts-hub-drawer > #antigravity-mod-mods-manager {
+        order: 3 !important;
+        flex: 1 1 120px !important;
+        min-width: 0 !important;
+        height: 28px !important;
+      }
+
+      #antigravity-shortcuts-hub-drawer .antigravity-pit-wall-btn,
+      #antigravity-shortcuts-hub-drawer .antigravity-mods-manager-btn {
+        width: 100% !important;
+        height: 28px !important;
+        padding: 0 10px !important;
+        justify-content: center !important;
+        border-radius: 8px !important;
+        background: var(--sidebar-muted, rgba(255, 255, 255, 0.06)) !important;
+        border: 1px solid var(--border, rgba(255, 255, 255, 0.1)) !important;
+        color: var(--secondary-foreground, rgba(255, 255, 255, 0.82)) !important;
+        font-size: 12px !important;
+      }
+
+      #antigravity-shortcuts-hub-drawer .antigravity-pit-wall-btn:hover,
+      #antigravity-shortcuts-hub-drawer .antigravity-mods-manager-btn:hover {
+        background: var(--secondary, rgba(255, 255, 255, 0.12)) !important;
+        color: var(--foreground, #ffffff) !important;
+      }
+    `.trim();
+  }
+
+  /**
    * Generates browser-executable JavaScript to mount a mod within a target slot
    * using default SlotManager definitions.
    * @param {string} slotId
@@ -518,16 +736,30 @@ class SlotManager {
 
     return `
       (() => {
+        const isDefaultSearchMenubar = '${slotId}' === 'menubar-actions' && '${slot.selector}'.includes('sidebar-search-button');
         let anchorEntries = Array.from(document.querySelectorAll('${slot.selector}'))
-          .map(anchor => ({ anchor, strategy: '${slot.strategy}' }));
+          .map(anchor => ({ anchor, strategy: '${slot.strategy}', isSearchHub: isDefaultSearchMenubar }));
 
-        if (!anchorEntries.length && '${slotId}' === 'menubar-actions') {
-          const menubar = document.querySelector('[data-testid="title-menu-bar"]') ||
-                          document.querySelector('.shrink-0.bg-sidebar .flex.items-center.bg-sidebar') ||
-                          document.querySelector('.shrink-0 .flex.items-center.bg-sidebar') ||
-                          document.querySelector('.shrink-0.bg-sidebar');
-          if (menubar) {
-            anchorEntries = [{ anchor: menubar, strategy: '${slot.strategy}' }];
+        if ('${slotId}' === 'menubar-actions') {
+          if (anchorEntries.length > 1 && isDefaultSearchMenubar) {
+            anchorEntries = [anchorEntries[0]];
+          }
+          if (!anchorEntries.length) {
+            const searchFallback = isDefaultSearchMenubar
+              ? document.querySelector('button[aria-label="Search Conversations"]')
+              : null;
+            if (searchFallback) {
+              anchorEntries = [{ anchor: searchFallback, strategy: 'after', isSearchHub: true }];
+            } else {
+              const menubar = document.querySelector('.shrink-0 > .bg-sidebar') ||
+                              document.querySelector('[data-testid="title-menu-bar"]') ||
+                              document.querySelector('.shrink-0.bg-sidebar .flex.items-center.bg-sidebar') ||
+                              document.querySelector('.shrink-0 .flex.items-center.bg-sidebar') ||
+                              document.querySelector('.shrink-0.bg-sidebar');
+              if (menubar) {
+                anchorEntries = [{ anchor: menubar, strategy: 'append', isSearchHub: false }];
+              }
+            }
           }
         }
 
@@ -559,8 +791,12 @@ class SlotManager {
           }
         }
 
+        const usesSiblingStrategy = anchorEntries.length
+          ? anchorEntries.some(e => e.strategy === 'before' || e.strategy === 'after')
+          : (!('${slotId}' === 'menubar-actions') && ('${slot.strategy}' === 'before' || '${slot.strategy}' === 'after'));
+
         // Clean up any misplaced legacy slot containers that were injected directly inside non-flex wrappers
-        if ('${slot.strategy}' === 'before' || '${slot.strategy}' === 'after') {
+        if (usesSiblingStrategy) {
           document.querySelectorAll('#${containerId}').forEach(el => {
             const parent = el.parentElement;
             const parentCls = parent && typeof parent.className === 'string' ? parent.className : '';
@@ -570,13 +806,64 @@ class SlotManager {
           });
         }
 
-        const ensureSlotSizing = (container) => {
+        const ensureHubShell = (container) => {
+          if (container.getAttribute('data-hub-mode') !== 'true') {
+            container.setAttribute('data-hub-mode', 'true');
+          }
+          if (container.style.width !== '28px') container.style.width = '28px';
+          if (container.style.height !== '28px') container.style.height = '28px';
+          if (container.style.minWidth !== '28px') container.style.minWidth = '28px';
+          if (container.style.maxWidth !== '28px') container.style.maxWidth = '28px';
+          if (container.style.gap !== '0px') container.style.gap = '0px';
+
+          let trigger = container.querySelector('#antigravity-shortcuts-hub-trigger');
+          if (!trigger) {
+            trigger = document.createElement('button');
+            trigger.id = 'antigravity-shortcuts-hub-trigger';
+            trigger.className = 'agy-button agy-button-icon-lg inline-flex items-center font-medium transition-colors select-none outline-none cursor-pointer justify-center h-7 w-7 shrink-0 flex items-center justify-center rounded-lg group bg-transparent text-secondary-foreground hover:text-foreground hover:bg-secondary focus-visible:text-foreground focus-visible:bg-secondary antigravity-shortcuts-hub-btn';
+            trigger.setAttribute('type', 'button');
+            trigger.setAttribute('aria-label', 'Quick Shortcuts');
+            trigger.setAttribute('aria-haspopup', 'true');
+            trigger.setAttribute('aria-expanded', 'false');
+            trigger.setAttribute('title', 'Quick Shortcuts');
+            trigger.style.setProperty('app-region', 'no-drag');
+            trigger.innerHTML = '<span class="antigravity-shortcuts-hub-icon-wrap"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="pointer-events-none outline-none"><rect x="3.5" y="3.5" width="7" height="7" rx="1.75"></rect><rect x="13.5" y="3.5" width="7" height="7" rx="1.75"></rect><rect x="13.5" y="13.5" width="7" height="7" rx="1.75"></rect><rect x="3.5" y="13.5" width="7" height="7" rx="1.75"></rect></svg></span><span id="antigravity-shortcuts-hub-dot" class="antigravity-shortcuts-hub-dot" aria-hidden="true"></span>';
+            container.appendChild(trigger);
+          }
+
+          let drawer = container.querySelector('#antigravity-shortcuts-hub-drawer');
+          if (!drawer) {
+            drawer = document.createElement('div');
+            drawer.id = 'antigravity-shortcuts-hub-drawer';
+            drawer.className = 'antigravity-shortcuts-hub-drawer';
+            drawer.setAttribute('role', 'menu');
+            drawer.setAttribute('aria-label', 'Quick Shortcuts Menu');
+            drawer.style.setProperty('app-region', 'no-drag');
+            container.appendChild(drawer);
+          }
+
+          Array.from(container.children || []).forEach(child => {
+            if (child && child !== trigger && child !== drawer && typeof child.id === 'string' && child.id.startsWith('antigravity-mod-')) {
+              drawer.appendChild(child);
+            }
+          });
+
+          return drawer;
+        };
+
+        const ensureSlotSizing = (container, isSearchHub) => {
+          if (isSearchHub) {
+            ensureHubShell(container);
+            return;
+          }
           if (container.style.minWidth !== '0') container.style.minWidth = '0';
           if (container.style.maxWidth !== '100%') container.style.maxWidth = '100%';
         };
 
-        const syncModNode = (container) => {
-          ensureSlotSizing(container);
+        const syncModNode = (container, isSearchHub) => {
+          const useHub = Boolean(isSearchHub || container.getAttribute('data-hub-mode') === 'true');
+          ensureSlotSizing(container, useHub);
+          const hostParent = useHub ? (container.querySelector('#antigravity-shortcuts-hub-drawer') || container) : container;
           let modNode = container.querySelector('#${modWrapperId}');
           if (!modNode) {
             modNode = document.createElement('div');
@@ -589,7 +876,9 @@ class SlotManager {
               modNode.style.minWidth = '0';
               modNode.style.maxWidth = '100%';
             }
-            container.appendChild(modNode);
+            hostParent.appendChild(modNode);
+          } else if (modNode.parentElement !== hostParent) {
+            hostParent.appendChild(modNode);
           }
           if (modNode.getAttribute('data-version') !== '2') {
             modNode.setAttribute('data-version', '2');
@@ -603,12 +892,14 @@ class SlotManager {
           }
         };
 
+        const activeSearchHub = anchorEntries.some(e => Boolean(e.isSearchHub));
+
         // If containers already exist in the DOM, ensure mod nodes are hydrated without redundant innerHTML churn
-        document.querySelectorAll('#${containerId}').forEach(syncModNode);
+        document.querySelectorAll('#${containerId}').forEach(c => syncModNode(c, activeSearchHub));
 
         if (!anchorEntries.length) return;
 
-        for (const { anchor, strategy } of anchorEntries) {
+        for (const { anchor, strategy, isSearchHub } of anchorEntries) {
           let parent;
           let targetItem = anchor;
 
@@ -636,6 +927,14 @@ class SlotManager {
             }
           }
 
+          if (isSearchHub) {
+            document.querySelectorAll('#${containerId}').forEach(existing => {
+              if (existing.parentElement && existing.parentElement !== parent) {
+                existing.remove();
+              }
+            });
+          }
+
           let container = parent.querySelector('#${containerId}');
           if (!container) {
             container = document.createElement('div');
@@ -643,10 +942,10 @@ class SlotManager {
             container.className = 'antigravity-slot-container ${containerId}';
             container.style.display = 'inline-flex';
             container.style.alignItems = 'center';
-            container.style.gap = '6px';
-            container.style.height = '100%';
-            container.style.minWidth = '0';
-            container.style.maxWidth = '100%';
+            container.style.gap = isSearchHub ? '0px' : '6px';
+            container.style.height = isSearchHub ? '28px' : '100%';
+            container.style.minWidth = isSearchHub ? '28px' : '0';
+            container.style.maxWidth = isSearchHub ? '28px' : '100%';
             container.style.setProperty('app-region', 'no-drag');
 
             if (strategy === 'after') {
@@ -679,7 +978,7 @@ class SlotManager {
             }
           }
 
-          syncModNode(container);
+          syncModNode(container, isSearchHub);
         }
       })();
     `;
@@ -956,7 +1255,7 @@ class ModLoader {
   buildInjectionPayload(context = {}) {
     const mods = this.getRegisteredMods();
     const mountSnippets = [];
-    const combinedStyles = [];
+    const combinedStyles = [SlotManager.getCoreSlotCss()];
 
     for (const mod of mods) {
       const modId = mod.manifest.id;
@@ -1282,6 +1581,9 @@ class ModLoader {
             pwPortal.__currentBtn = null;
           }
           document.querySelectorAll('.antigravity-pit-wall-btn.open').forEach(b => b.classList.remove('open'));
+          if (typeof window.__closeShortcutsHub === 'function') {
+            window.__closeShortcutsHub();
+          }
 
           document.querySelectorAll('.antigravity-agent-badge.open').forEach(b => b.classList.remove('open'));
           portal.classList.remove('open');
@@ -2379,10 +2681,21 @@ class ModLoader {
             }
           });
 
-          // 2. Highlight menubar Planner button subtly when sync is broken
+          // 2. Highlight menubar Planner button and compact Shortcuts Hub dot subtly when sync is broken
           document.querySelectorAll('.antigravity-model-slot-btn[data-slot-role="planner"]').forEach(btn => {
             if (btn.classList) {
               btn.classList.toggle('is-desynced', !synced);
+            }
+          });
+          document.querySelectorAll('.antigravity-shortcuts-hub-btn').forEach(hubBtn => {
+            if (hubBtn.classList) {
+              hubBtn.classList.toggle('has-desync', !synced);
+            }
+            const hubTitle = synced
+              ? 'Quick Shortcuts'
+              : 'Quick Shortcuts (Chat model desynced from Planner)';
+            if (hubBtn.getAttribute('title') !== hubTitle) {
+              hubBtn.setAttribute('title', hubTitle);
             }
           });
 
@@ -3122,7 +3435,8 @@ class ModLoader {
             'antigravity-git-panel-host',
             'antigravity-agent-dropdown-portal',
             'antigravity-tachometer-popover-portal',
-            'antigravity-mods-manager-portal'
+            'antigravity-mods-manager-portal',
+            'antigravity-shortcuts-hub-drawer'
           ];
 
           const isExcludedContainer = (el) => {
@@ -3367,13 +3681,94 @@ class ModLoader {
             window.__closeGitGraphPanel();
           }
           const modelSlotsEnabled = localStorage.getItem('__antigravity_mod_enabled_model-slots') !== 'false';
-          document.querySelectorAll('.antigravity-model-slots-group').forEach(b => {
+          document.querySelectorAll('.antigravity-model-slots-group, #antigravity-mod-model-slots').forEach(b => {
             b.style.display = modelSlotsEnabled ? 'inline-flex' : 'none';
           });
           const pitWallEnabled = localStorage.getItem('__antigravity_mod_enabled_pit-wall') !== 'false';
-          document.querySelectorAll('.antigravity-pit-wall-btn').forEach(b => {
+          document.querySelectorAll('.antigravity-pit-wall-btn, #antigravity-mod-pit-wall').forEach(b => {
             b.style.display = pitWallEnabled ? 'inline-flex' : 'none';
           });
+        };
+
+        window.__closeShortcutsHub = function() {
+          document.querySelectorAll('#antigravity-shortcuts-hub-drawer, .antigravity-shortcuts-hub-drawer').forEach(d => {
+            d.classList.remove('open');
+          });
+          document.querySelectorAll('#antigravity-shortcuts-hub-trigger, .antigravity-shortcuts-hub-btn').forEach(b => {
+            b.classList.remove('open');
+            b.setAttribute('aria-expanded', 'false');
+          });
+        };
+
+        window.__toggleShortcutsHub = function(e, btnEl) {
+          if (e) {
+            e.stopPropagation();
+            e.preventDefault();
+          }
+          const btn = btnEl || (e ? e.currentTarget : document.getElementById('antigravity-shortcuts-hub-trigger'));
+          if (!btn) return;
+          const container = btn.parentElement;
+          const drawer = (container && typeof container.querySelector === 'function' ? container.querySelector('#antigravity-shortcuts-hub-drawer') : null) ||
+                         document.getElementById('antigravity-shortcuts-hub-drawer');
+          if (!drawer) return;
+
+          const isCurrentOpen = drawer.classList.contains('open');
+
+          const aPortal = document.getElementById('antigravity-agent-dropdown-portal');
+          if (aPortal) {
+            aPortal.classList.remove('open');
+            aPortal.__currentBadge = null;
+          }
+          document.querySelectorAll('.antigravity-agent-badge.open').forEach(b => b.classList.remove('open'));
+
+          const tachPortal = document.getElementById('antigravity-tachometer-popover-portal');
+          if (tachPortal) {
+            tachPortal.classList.remove('open');
+            tachPortal.__currentBadge = null;
+          }
+          document.querySelectorAll('.antigravity-tachometer-badge.open').forEach(b => b.classList.remove('open'));
+
+          const pwPortal = document.getElementById('antigravity-pit-wall-portal');
+          if (pwPortal) {
+            pwPortal.classList.remove('open');
+            pwPortal.__currentBtn = null;
+            if (typeof window.__hidePitWallTooltip === 'function') {
+              window.__hidePitWallTooltip();
+            }
+          }
+          document.querySelectorAll('.antigravity-pit-wall-btn.open').forEach(b => b.classList.remove('open'));
+
+          const msPortal = document.getElementById('antigravity-model-slot-dropdown-portal');
+          if (msPortal) {
+            msPortal.classList.remove('open');
+            msPortal.__currentBtn = null;
+          }
+          document.querySelectorAll('.antigravity-model-slot-btn.open').forEach(b => b.classList.remove('open'));
+
+          const mPortal = document.getElementById('antigravity-mods-manager-portal');
+          if (mPortal) {
+            mPortal.classList.remove('open');
+            mPortal.__currentBtn = null;
+          }
+          document.querySelectorAll('.antigravity-mods-manager-btn.open').forEach(b => b.classList.remove('open'));
+
+          window.__closeShortcutsHub();
+
+          if (!isCurrentOpen) {
+            if (typeof window.__updateMenubarSlotButtons === 'function' && typeof window.__getActiveMenubarSlotModels === 'function') {
+              window.__updateMenubarSlotButtons(window.__getActiveMenubarSlotModels());
+            }
+            const rect = btn.getBoundingClientRect();
+            const drawerWidth = 308;
+            const viewportW = window.innerWidth || 1200;
+            const preferredLeft = rect.left < 260 ? 8 : Math.round(rect.left);
+            const clampedLeft = Math.max(8, Math.min(viewportW - drawerWidth - 8, preferredLeft));
+            drawer.style.top = Math.round(rect.bottom + 6) + 'px';
+            drawer.style.left = clampedLeft + 'px';
+            drawer.classList.add('open');
+            btn.classList.add('open');
+            btn.setAttribute('aria-expanded', 'true');
+          }
         };
 
         window.__toggleModsManagerPanel = function(e, btnEl) {
@@ -3405,6 +3800,13 @@ class ModLoader {
             pwPortal.__currentBtn = null;
           }
           document.querySelectorAll('.antigravity-pit-wall-btn.open').forEach(b => b.classList.remove('open'));
+
+          const msPortal = document.getElementById('antigravity-model-slot-dropdown-portal');
+          if (msPortal) {
+            msPortal.classList.remove('open');
+            msPortal.__currentBtn = null;
+          }
+          document.querySelectorAll('.antigravity-model-slot-btn.open').forEach(b => b.classList.remove('open'));
 
           let portal = document.getElementById('antigravity-mods-manager-portal');
           if (!portal) {
@@ -3600,6 +4002,9 @@ class ModLoader {
           portal.__currentBtn = null;
           if (typeof window.__hidePitWallTooltip === 'function') {
             window.__hidePitWallTooltip();
+          }
+          if (typeof window.__closeShortcutsHub === 'function') {
+            window.__closeShortcutsHub();
           }
 
           const bindPitWallClose = () => {
@@ -4575,6 +4980,9 @@ class ModLoader {
             pwPortal.__currentBtn = null;
           }
           document.querySelectorAll('.antigravity-pit-wall-btn.open').forEach(b => b.classList.remove('open'));
+          if (typeof window.__closeShortcutsHub === 'function') {
+            window.__closeShortcutsHub();
+          }
 
 
           let portal = document.getElementById('antigravity-tachometer-popover-portal');
@@ -4983,6 +5391,16 @@ class ModLoader {
             document.querySelectorAll('.antigravity-tachometer-badge.open').forEach(b => b.classList.remove('open'));
           }
 
+          const isHubBtn = clickTarget.closest('#antigravity-shortcuts-hub-trigger, .antigravity-shortcuts-hub-btn');
+          const isHubDrawer = clickTarget.closest('#antigravity-shortcuts-hub-drawer, .antigravity-shortcuts-hub-drawer');
+          const isModsPortalForHub = clickTarget.closest('#antigravity-mods-manager-portal');
+          const isModelPortalForHub = clickTarget.closest('#antigravity-model-slot-dropdown-portal');
+          if (!isHubBtn && !isHubDrawer && !isModsPortalForHub && !isModelPortalForHub) {
+            if (typeof window.__closeShortcutsHub === 'function') {
+              window.__closeShortcutsHub();
+            }
+          }
+
           const isModsBtn = clickTarget.closest('.antigravity-mods-manager-btn');
           const isModsPortal = clickTarget.closest('#antigravity-mods-manager-portal');
           if (!isModsBtn && !isModsPortal) {
@@ -5087,6 +5505,9 @@ class ModLoader {
               }
             }
             document.querySelectorAll('.antigravity-pit-wall-btn.open').forEach(b => b.classList.remove('open'));
+            if (typeof window.__closeShortcutsHub === 'function') {
+              window.__closeShortcutsHub();
+            }
           }
         };
 
@@ -5183,6 +5604,15 @@ class ModLoader {
             btn.__gitClickBound = true;
             btn.addEventListener('click', (e) => {
               window.__toggleGitGraphPanel(e, btn);
+            });
+          });
+
+          // Bind Shortcuts Hub trigger (native 28x28 button next to sidebar search)
+          document.querySelectorAll('#antigravity-shortcuts-hub-trigger, .antigravity-shortcuts-hub-btn').forEach(btn => {
+            if (btn.__shortcutsHubClickBound) return;
+            btn.__shortcutsHubClickBound = true;
+            btn.addEventListener('click', (e) => {
+              window.__toggleShortcutsHub(e, btn);
             });
           });
 
@@ -5453,12 +5883,18 @@ class ModLoader {
               }
             }
             if (!missingSlot) {
-              const sidebarSlot = document.querySelector('[data-testid="title-menu-bar"]') ||
+              const searchSlotBtn = document.querySelector('button[data-testid="sidebar-search-button"]') ||
+                                    document.querySelector('button[aria-label="Search Conversations"]');
+              const sidebarSlot = searchSlotBtn ||
+                                  document.querySelector('[data-testid="title-menu-bar"]') ||
                                   document.querySelector('.shrink-0 > .bg-sidebar') ||
                                   document.querySelector('.shrink-0.bg-sidebar .flex.items-center.bg-sidebar') ||
                                   document.querySelector('.shrink-0 .flex.items-center.bg-sidebar') ||
                                   document.querySelector('.shrink-0.bg-sidebar');
-              if (sidebarSlot && !document.querySelector('.antigravity-slot-menubar-actions, #antigravity-slot-menubar-actions')) {
+              const existingMenubarSlot = document.querySelector('.antigravity-slot-menubar-actions, #antigravity-slot-menubar-actions');
+              if (sidebarSlot && !existingMenubarSlot) {
+                missingSlot = true;
+              } else if (searchSlotBtn && existingMenubarSlot && existingMenubarSlot.getAttribute('data-hub-mode') !== 'true') {
                 missingSlot = true;
               }
             }
@@ -15457,7 +15893,7 @@ class PitWallMod extends AntigravityMod {
       priority: 85
     });
 
-    this.cachedCss = "/* =========================================================================\n   ANTIGRAVITY PIT WALL ANALYTICS MOD - STYLES\n   ========================================================================= */\n\n/* Menubar Button */\n.antigravity-pit-wall-btn {\n  height: 26px !important;\n  padding: 0 8px !important;\n  font-size: 11.5px !important;\n  font-weight: 500 !important;\n  font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif !important;\n  color: rgba(255, 255, 255, 0.85) !important;\n  background: rgba(255, 255, 255, 0.04) !important;\n  border: 1px solid rgba(255, 255, 255, 0.1) !important;\n  border-radius: 6px !important;\n  cursor: pointer !important;\n  display: inline-flex !important;\n  align-items: center !important;\n  gap: 5px !important;\n  flex-shrink: 0 !important;\n  white-space: nowrap !important;\n  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease !important;\n  transform: none !important;\n  -webkit-app-region: no-drag !important;\n  app-region: no-drag !important;\n  user-select: none !important;\n  line-height: 1 !important;\n  box-sizing: border-box !important;\n}\n\n.antigravity-pit-wall-btn:hover {\n  background: rgba(255, 255, 255, 0.09) !important;\n  border-color: rgba(96, 165, 250, 0.4) !important;\n  color: #ffffff !important;\n}\n\n.antigravity-pit-wall-btn.open {\n  background: rgba(96, 165, 250, 0.15) !important;\n  border-color: rgba(96, 165, 250, 0.5) !important;\n  color: #93c5fd !important;\n}\n\n.antigravity-pit-wall-btn .pit-wall-btn-icon {\n  width: 13px !important;\n  height: 13px !important;\n  color: #60a5fa !important;\n  flex-shrink: 0 !important;\n  pointer-events: none !important;\n}\n\n.antigravity-pit-wall-btn .pit-wall-btn-label {\n  pointer-events: none !important;\n}\n\n/* Floating Modal Portal */\n.antigravity-pit-wall-portal {\n  position: fixed !important;\n  top: 50% !important;\n  left: 50% !important;\n  transform: translate(-50%, -50%) !important;\n  z-index: 1000003 !important;\n  width: min(860px, calc(100vw - 32px)) !important;\n  max-height: calc(100vh - 56px) !important;\n  overflow-y: auto !important;\n  background: #0b0c0f !important;\n  color: #f4f4f5 !important;\n  border: 1px solid rgba(255, 255, 255, 0.12) !important;\n  border-radius: 14px !important;\n  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.88), 0 0 0 1px rgba(255, 255, 255, 0.05) !important;\n  padding: 20px 22px !important;\n  font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif !important;\n  display: none;\n  box-sizing: border-box !important;\n}\n\n.antigravity-pit-wall-portal.open {\n  display: block !important;\n}\n\n.antigravity-pit-wall-portal::-webkit-scrollbar {\n  width: 6px;\n}\n\n.antigravity-pit-wall-portal::-webkit-scrollbar-thumb {\n  background: rgba(255, 255, 255, 0.14);\n  border-radius: 999px;\n}\n\n/* Modal Content */\n.pit-wall-modal-shell {\n  display: flex !important;\n  flex-direction: column !important;\n  gap: 14px !important;\n}\n\n.pit-wall-header {\n  display: flex !important;\n  align-items: flex-start !important;\n  justify-content: space-between !important;\n  gap: 12px !important;\n}\n\n.pit-wall-title {\n  margin: 0 !important;\n  font-size: 19px !important;\n  font-weight: 700 !important;\n  color: #fafafa !important;\n  letter-spacing: -0.3px !important;\n  line-height: 1.2 !important;\n}\n\n.pit-wall-subtitle {\n  margin: 4px 0 0 0 !important;\n  font-size: 12px !important;\n  color: #a1a1aa !important;\n  line-height: 1.4 !important;\n}\n\n.pit-wall-close-btn {\n  width: 26px !important;\n  height: 26px !important;\n  border-radius: 6px !important;\n  border: 1px solid rgba(255, 255, 255, 0.1) !important;\n  background: rgba(255, 255, 255, 0.04) !important;\n  color: #a1a1aa !important;\n  cursor: pointer !important;\n  display: inline-flex !important;\n  align-items: center !important;\n  justify-content: center !important;\n  font-size: 12px !important;\n  flex-shrink: 0 !important;\n}\n\n.pit-wall-close-btn:hover {\n  background: rgba(255, 255, 255, 0.1) !important;\n  color: #ffffff !important;\n}\n\n/* 6 Top KPI Bento Cards */\n.pit-wall-kpi-grid {\n  display: grid !important;\n  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;\n  gap: 10px !important;\n}\n\n@media (max-width: 720px) {\n  .pit-wall-kpi-grid {\n    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;\n  }\n}\n\n.pit-wall-kpi-card {\n  background: #141519 !important;\n  border: 1px solid rgba(255, 255, 255, 0.08) !important;\n  border-radius: 10px !important;\n  padding: 12px 14px !important;\n  display: flex !important;\n  flex-direction: column !important;\n  gap: 4px !important;\n}\n\n.pit-wall-kpi-label {\n  font-size: 11px !important;\n  color: #a1a1aa !important;\n  font-weight: 500 !important;\n}\n\n.pit-wall-kpi-value {\n  font-size: 24px !important;\n  font-weight: 700 !important;\n  color: #ffffff !important;\n  letter-spacing: -0.5px !important;\n  line-height: 1.15 !important;\n  font-variant-numeric: tabular-nums !important;\n}\n\n.pit-wall-kpi-sub {\n  font-size: 10.5px !important;\n  color: #71717a !important;\n}\n\n/* 4 Analytics Panels */\n.pit-wall-analytics-grid {\n  display: grid !important;\n  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;\n  gap: 12px !important;\n}\n\n@media (max-width: 720px) {\n  .pit-wall-analytics-grid {\n    grid-template-columns: 1fr !important;\n  }\n}\n\n.pit-wall-panel {\n  background: #141519 !important;\n  border: 1px solid rgba(255, 255, 255, 0.08) !important;\n  border-radius: 10px !important;\n  padding: 14px 16px !important;\n  display: flex !important;\n  flex-direction: column !important;\n  gap: 6px !important;\n  min-width: 0 !important;\n}\n\n.pit-wall-panel-title {\n  font-size: 13.5px !important;\n  font-weight: 600 !important;\n  color: #f4f4f5 !important;\n}\n\n.pit-wall-panel-sub {\n  font-size: 10.5px !important;\n  color: #71717a !important;\n  line-height: 1.35 !important;\n  margin-bottom: 6px !important;\n}\n\n/* 60-Day Vertical Bar Charts */\n.pit-wall-chart-frame {\n  display: flex !important;\n  align-items: stretch !important;\n  gap: 8px !important;\n  height: 140px !important;\n  margin-top: auto !important;\n}\n\n.pit-wall-y-axis {\n  display: flex !important;\n  flex-direction: column !important;\n  justify-content: space-between !important;\n  font-size: 9.5px !important;\n  color: #71717a !important;\n  font-family: ui-monospace, monospace !important;\n  padding-bottom: 18px !important;\n  text-align: right !important;\n  min-width: 30px !important;\n}\n\n.pit-wall-chart-area {\n  position: relative !important;\n  flex: 1 !important;\n  display: flex !important;\n  flex-direction: column !important;\n  min-width: 0 !important;\n}\n\n.pit-wall-grid-lines {\n  position: absolute !important;\n  inset: 0 0 18px 0 !important;\n  display: flex !important;\n  flex-direction: column !important;\n  justify-content: space-between !important;\n  pointer-events: none !important;\n}\n\n.pit-wall-grid-line {\n  width: 100% !important;\n  height: 1px !important;\n  background: rgba(255, 255, 255, 0.06) !important;\n}\n\n.pit-wall-bars-row {\n  position: relative !important;\n  z-index: 1 !important;\n  flex: 1 !important;\n  display: flex !important;\n  align-items: flex-end !important;\n  gap: 2px !important;\n}\n\n.pit-wall-bar-col {\n  flex: 1 !important;\n  height: 100% !important;\n  display: flex !important;\n  align-items: flex-end !important;\n  min-width: 0 !important;\n}\n\n.pit-wall-bar-hours {\n  width: 100% !important;\n  background: #60a5fa !important;\n  border-radius: 2px 2px 0 0 !important;\n  transition: opacity 0.12s ease !important;\n}\n\n.pit-wall-bar-col:hover .pit-wall-bar-hours,\n.pit-wall-bar-col:hover .pit-wall-bar-stack {\n  filter: brightness(1.2) !important;\n}\n\n.pit-wall-bar-stack {\n  width: 100% !important;\n  display: flex !important;\n  flex-direction: column !important;\n  justify-content: flex-end !important;\n  border-radius: 2px 2px 0 0 !important;\n  overflow: hidden !important;\n}\n\n.pit-wall-bar-bg {\n  width: 100% !important;\n  background: #1d4ed8 !important;\n}\n\n.pit-wall-bar-main {\n  width: 100% !important;\n  background: #60a5fa !important;\n}\n\n.pit-wall-x-axis {\n  height: 18px !important;\n  display: flex !important;\n  align-items: center !important;\n  justify-content: space-between !important;\n  font-size: 9.5px !important;\n  color: #71717a !important;\n  font-family: ui-monospace, monospace !important;\n  padding-top: 4px !important;\n}\n\n/* Consistency Heatmap */\n.pit-wall-heatmap-wrap {\n  display: flex !important;\n  flex-direction: column !important;\n  gap: 4px !important;\n  margin: auto 0 !important;\n  overflow-x: auto !important;\n}\n\n.pit-wall-heatmap-months-row {\n  display: flex !important;\n  align-items: center !important;\n  gap: 6px !important;\n}\n\n.pit-wall-heatmap-day-spacer {\n  width: 24px !important;\n  flex-shrink: 0 !important;\n}\n\n.pit-wall-heatmap-months-grid {\n  display: flex !important;\n  gap: 3px !important;\n  flex: 1 !important;\n}\n\n.pit-wall-heatmap-month {\n  width: 11px !important;\n  font-size: 9px !important;\n  color: #71717a !important;\n  white-space: nowrap !important;\n  overflow: visible !important;\n}\n\n.pit-wall-heatmap-body {\n  display: flex !important;\n  align-items: stretch !important;\n  gap: 6px !important;\n}\n\n.pit-wall-heatmap-days {\n  width: 24px !important;\n  display: flex !important;\n  flex-direction: column !important;\n  justify-content: space-between !important;\n  font-size: 9px !important;\n  color: #71717a !important;\n  flex-shrink: 0 !important;\n}\n\n.pit-wall-heatmap-days span {\n  height: 11px !important;\n  line-height: 11px !important;\n}\n\n.pit-wall-heatmap-cols {\n  display: flex !important;\n  gap: 3px !important;\n  flex: 1 !important;\n}\n\n.pit-wall-heatmap-col {\n  display: flex !important;\n  flex-direction: column !important;\n  gap: 3px !important;\n}\n\n.pit-wall-heat-cell {\n  width: 11px !important;\n  height: 11px !important;\n  border-radius: 2px !important;\n}\n\n/* Cost by Model Horizontal Bars */\n.pit-wall-models-list {\n  display: flex !important;\n  flex-direction: column !important;\n  gap: 8px !important;\n  margin-top: 4px !important;\n}\n\n.pit-wall-model-row {\n  display: grid !important;\n  grid-template-columns: 110px 1fr 48px !important;\n  align-items: center !important;\n  gap: 10px !important;\n  font-size: 11px !important;\n}\n\n.pit-wall-model-name {\n  color: #a1a1aa !important;\n  white-space: nowrap !important;\n  overflow: hidden !important;\n  text-overflow: ellipsis !important;\n}\n\n.pit-wall-model-bar-track {\n  height: 10px !important;\n  background: rgba(255, 255, 255, 0.04) !important;\n  border-radius: 4px !important;\n  overflow: hidden !important;\n}\n\n.pit-wall-model-bar-fill {\n  height: 100% !important;\n  border-radius: 4px !important;\n}\n\n.pit-wall-model-cost {\n  font-family: ui-monospace, monospace !important;\n  font-size: 11px !important;\n  color: #e4e4e7 !important;\n  text-align: right !important;\n  font-variant-numeric: tabular-nums !important;\n}\n\n.pit-wall-empty-note {\n  font-size: 11px !important;\n  color: #71717a !important;\n  padding: 12px 0 !important;\n}\n\n/* Tooltip & Interactive State Enhancements */\n.pit-wall-tooltip {\n  position: fixed !important;\n  inset: auto !important;\n  margin: 0 !important;\n  display: none !important;\n  z-index: 2147483647 !important;\n  pointer-events: none !important;\n  background: rgba(9, 9, 11, 0.97) !important;\n  border: 1px solid rgba(255, 255, 255, 0.16) !important;\n  border-radius: 8px !important;\n  padding: 8px 10px !important;\n  min-width: 180px !important;\n  max-width: 280px !important;\n  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72) !important;\n  color: #f4f4f5 !important;\n  font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif !important;\n  font-size: 11px !important;\n  line-height: 1.4 !important;\n  box-sizing: border-box !important;\n}\n\n.pit-wall-tooltip.visible,\n.pit-wall-tooltip:popover-open {\n  display: block !important;\n}\n\n.pit-wall-tooltip::after {\n  content: \"\" !important;\n  position: absolute !important;\n  left: var(--pw-tip-caret-left, 50%) !important;\n  transform: translateX(-50%) !important;\n  width: 0 !important;\n  height: 0 !important;\n  border-left: 5px solid transparent !important;\n  border-right: 5px solid transparent !important;\n  pointer-events: none !important;\n}\n\n.pit-wall-tooltip[data-placement=\"top\"]::after {\n  bottom: -5px !important;\n  border-top: 5px solid rgba(9, 9, 11, 0.97) !important;\n  border-bottom: 0 !important;\n}\n\n.pit-wall-tooltip[data-placement=\"bottom\"]::after {\n  top: -5px !important;\n  border-bottom: 5px solid rgba(9, 9, 11, 0.97) !important;\n  border-top: 0 !important;\n}\n\n.pit-wall-tip-title {\n  font-weight: 600 !important;\n  font-size: 11.5px !important;\n  color: #ffffff !important;\n  margin-bottom: 6px !important;\n  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;\n  padding-bottom: 4px !important;\n}\n\n.pit-wall-tip-rows {\n  display: flex !important;\n  flex-direction: column !important;\n  gap: 3px !important;\n}\n\n.pit-wall-tip-row {\n  display: flex !important;\n  align-items: center !important;\n  justify-content: space-between !important;\n  gap: 12px !important;\n}\n\n.pit-wall-tip-label {\n  color: #a1a1aa !important;\n  font-size: 10.5px !important;\n  white-space: nowrap !important;\n}\n\n.pit-wall-tip-val {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;\n  font-variant-numeric: tabular-nums !important;\n  font-size: 10.5px !important;\n  color: #f4f4f5 !important;\n  text-align: right !important;\n  white-space: nowrap !important;\n}\n\n.pit-wall-tip-val.accent {\n  color: #60a5fa !important;\n  font-weight: 600 !important;\n}\n\n/* Hover & Focus Highlights */\n.pit-wall-kpi-card {\n  transition: border-color 0.12s ease, background 0.12s ease !important;\n  outline: none !important;\n}\n\n.pit-wall-kpi-card:hover,\n.pit-wall-kpi-card:focus-visible {\n  border-color: rgba(96, 165, 250, 0.35) !important;\n  background: #181920 !important;\n  cursor: default !important;\n}\n\n.pit-wall-bar-col {\n  cursor: pointer !important;\n  outline: none !important;\n}\n\n.pit-wall-bar-col:focus-visible .pit-wall-bar-hours,\n.pit-wall-bar-col:focus-visible .pit-wall-bar-stack {\n  filter: brightness(1.3) !important;\n  outline: 2px solid #60a5fa !important;\n}\n\n.pit-wall-heat-cell {\n  cursor: pointer !important;\n  outline: none !important;\n  transition: filter 0.12s ease !important;\n}\n\n.pit-wall-heat-cell:hover,\n.pit-wall-heat-cell:focus-visible {\n  filter: brightness(1.35) !important;\n  outline: 1.5px solid #60a5fa !important;\n}\n\n.pit-wall-model-row {\n  cursor: pointer !important;\n  padding: 3px 6px !important;\n  border-radius: 6px !important;\n  transition: background 0.12s ease !important;\n  outline: none !important;\n}\n\n.pit-wall-model-row:hover,\n.pit-wall-model-row:focus-visible {\n  background: rgba(255, 255, 255, 0.05) !important;\n}\n";
+    this.cachedCss = "/* =========================================================================\r\n   ANTIGRAVITY PIT WALL ANALYTICS MOD - STYLES\r\n   ========================================================================= */\r\n\r\n/* Menubar Button */\r\n.antigravity-pit-wall-btn {\r\n  height: 26px !important;\r\n  padding: 0 8px !important;\r\n  font-size: 11.5px !important;\r\n  font-weight: 500 !important;\r\n  font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif !important;\r\n  color: rgba(255, 255, 255, 0.85) !important;\r\n  background: rgba(255, 255, 255, 0.04) !important;\r\n  border: 1px solid rgba(255, 255, 255, 0.1) !important;\r\n  border-radius: 6px !important;\r\n  cursor: pointer !important;\r\n  display: inline-flex !important;\r\n  align-items: center !important;\r\n  gap: 5px !important;\r\n  flex-shrink: 0 !important;\r\n  white-space: nowrap !important;\r\n  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease !important;\r\n  transform: none !important;\r\n  -webkit-app-region: no-drag !important;\r\n  app-region: no-drag !important;\r\n  user-select: none !important;\r\n  line-height: 1 !important;\r\n  box-sizing: border-box !important;\r\n}\r\n\r\n.antigravity-pit-wall-btn:hover {\r\n  background: rgba(255, 255, 255, 0.09) !important;\r\n  border-color: rgba(96, 165, 250, 0.4) !important;\r\n  color: #ffffff !important;\r\n}\r\n\r\n.antigravity-pit-wall-btn.open {\r\n  background: rgba(96, 165, 250, 0.15) !important;\r\n  border-color: rgba(96, 165, 250, 0.5) !important;\r\n  color: #93c5fd !important;\r\n}\r\n\r\n.antigravity-pit-wall-btn .pit-wall-btn-icon {\r\n  width: 13px !important;\r\n  height: 13px !important;\r\n  color: #60a5fa !important;\r\n  flex-shrink: 0 !important;\r\n  pointer-events: none !important;\r\n}\r\n\r\n.antigravity-pit-wall-btn .pit-wall-btn-label {\r\n  pointer-events: none !important;\r\n}\r\n\r\n/* Floating Modal Portal */\r\n.antigravity-pit-wall-portal {\r\n  position: fixed !important;\r\n  top: 50% !important;\r\n  left: 50% !important;\r\n  transform: translate(-50%, -50%) !important;\r\n  z-index: 1000003 !important;\r\n  width: min(860px, calc(100vw - 32px)) !important;\r\n  max-height: calc(100vh - 56px) !important;\r\n  overflow-y: auto !important;\r\n  background: #0b0c0f !important;\r\n  color: #f4f4f5 !important;\r\n  border: 1px solid rgba(255, 255, 255, 0.12) !important;\r\n  border-radius: 14px !important;\r\n  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.88), 0 0 0 1px rgba(255, 255, 255, 0.05) !important;\r\n  padding: 20px 22px !important;\r\n  font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif !important;\r\n  display: none;\r\n  box-sizing: border-box !important;\r\n}\r\n\r\n.antigravity-pit-wall-portal.open {\r\n  display: block !important;\r\n}\r\n\r\n.antigravity-pit-wall-portal::-webkit-scrollbar {\r\n  width: 6px;\r\n}\r\n\r\n.antigravity-pit-wall-portal::-webkit-scrollbar-thumb {\r\n  background: rgba(255, 255, 255, 0.14);\r\n  border-radius: 999px;\r\n}\r\n\r\n/* Modal Content */\r\n.pit-wall-modal-shell {\r\n  display: flex !important;\r\n  flex-direction: column !important;\r\n  gap: 14px !important;\r\n}\r\n\r\n.pit-wall-header {\r\n  display: flex !important;\r\n  align-items: flex-start !important;\r\n  justify-content: space-between !important;\r\n  gap: 12px !important;\r\n}\r\n\r\n.pit-wall-title {\r\n  margin: 0 !important;\r\n  font-size: 19px !important;\r\n  font-weight: 700 !important;\r\n  color: #fafafa !important;\r\n  letter-spacing: -0.3px !important;\r\n  line-height: 1.2 !important;\r\n}\r\n\r\n.pit-wall-subtitle {\r\n  margin: 4px 0 0 0 !important;\r\n  font-size: 12px !important;\r\n  color: #a1a1aa !important;\r\n  line-height: 1.4 !important;\r\n}\r\n\r\n.pit-wall-close-btn {\r\n  width: 26px !important;\r\n  height: 26px !important;\r\n  border-radius: 6px !important;\r\n  border: 1px solid rgba(255, 255, 255, 0.1) !important;\r\n  background: rgba(255, 255, 255, 0.04) !important;\r\n  color: #a1a1aa !important;\r\n  cursor: pointer !important;\r\n  display: inline-flex !important;\r\n  align-items: center !important;\r\n  justify-content: center !important;\r\n  font-size: 12px !important;\r\n  flex-shrink: 0 !important;\r\n}\r\n\r\n.pit-wall-close-btn:hover {\r\n  background: rgba(255, 255, 255, 0.1) !important;\r\n  color: #ffffff !important;\r\n}\r\n\r\n/* 6 Top KPI Bento Cards */\r\n.pit-wall-kpi-grid {\r\n  display: grid !important;\r\n  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;\r\n  gap: 10px !important;\r\n}\r\n\r\n@media (max-width: 720px) {\r\n  .pit-wall-kpi-grid {\r\n    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;\r\n  }\r\n}\r\n\r\n.pit-wall-kpi-card {\r\n  background: #141519 !important;\r\n  border: 1px solid rgba(255, 255, 255, 0.08) !important;\r\n  border-radius: 10px !important;\r\n  padding: 12px 14px !important;\r\n  display: flex !important;\r\n  flex-direction: column !important;\r\n  gap: 4px !important;\r\n}\r\n\r\n.pit-wall-kpi-label {\r\n  font-size: 11px !important;\r\n  color: #a1a1aa !important;\r\n  font-weight: 500 !important;\r\n}\r\n\r\n.pit-wall-kpi-value {\r\n  font-size: 24px !important;\r\n  font-weight: 700 !important;\r\n  color: #ffffff !important;\r\n  letter-spacing: -0.5px !important;\r\n  line-height: 1.15 !important;\r\n  font-variant-numeric: tabular-nums !important;\r\n}\r\n\r\n.pit-wall-kpi-sub {\r\n  font-size: 10.5px !important;\r\n  color: #71717a !important;\r\n}\r\n\r\n/* 4 Analytics Panels */\r\n.pit-wall-analytics-grid {\r\n  display: grid !important;\r\n  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;\r\n  gap: 12px !important;\r\n}\r\n\r\n@media (max-width: 720px) {\r\n  .pit-wall-analytics-grid {\r\n    grid-template-columns: 1fr !important;\r\n  }\r\n}\r\n\r\n.pit-wall-panel {\r\n  background: #141519 !important;\r\n  border: 1px solid rgba(255, 255, 255, 0.08) !important;\r\n  border-radius: 10px !important;\r\n  padding: 14px 16px !important;\r\n  display: flex !important;\r\n  flex-direction: column !important;\r\n  gap: 6px !important;\r\n  min-width: 0 !important;\r\n}\r\n\r\n.pit-wall-panel-title {\r\n  font-size: 13.5px !important;\r\n  font-weight: 600 !important;\r\n  color: #f4f4f5 !important;\r\n}\r\n\r\n.pit-wall-panel-sub {\r\n  font-size: 10.5px !important;\r\n  color: #71717a !important;\r\n  line-height: 1.35 !important;\r\n  margin-bottom: 6px !important;\r\n}\r\n\r\n/* 60-Day Vertical Bar Charts */\r\n.pit-wall-chart-frame {\r\n  display: flex !important;\r\n  align-items: stretch !important;\r\n  gap: 8px !important;\r\n  height: 140px !important;\r\n  margin-top: auto !important;\r\n}\r\n\r\n.pit-wall-y-axis {\r\n  display: flex !important;\r\n  flex-direction: column !important;\r\n  justify-content: space-between !important;\r\n  font-size: 9.5px !important;\r\n  color: #71717a !important;\r\n  font-family: ui-monospace, monospace !important;\r\n  padding-bottom: 18px !important;\r\n  text-align: right !important;\r\n  min-width: 30px !important;\r\n}\r\n\r\n.pit-wall-chart-area {\r\n  position: relative !important;\r\n  flex: 1 !important;\r\n  display: flex !important;\r\n  flex-direction: column !important;\r\n  min-width: 0 !important;\r\n}\r\n\r\n.pit-wall-grid-lines {\r\n  position: absolute !important;\r\n  inset: 0 0 18px 0 !important;\r\n  display: flex !important;\r\n  flex-direction: column !important;\r\n  justify-content: space-between !important;\r\n  pointer-events: none !important;\r\n}\r\n\r\n.pit-wall-grid-line {\r\n  width: 100% !important;\r\n  height: 1px !important;\r\n  background: rgba(255, 255, 255, 0.06) !important;\r\n}\r\n\r\n.pit-wall-bars-row {\r\n  position: relative !important;\r\n  z-index: 1 !important;\r\n  flex: 1 !important;\r\n  display: flex !important;\r\n  align-items: flex-end !important;\r\n  gap: 2px !important;\r\n}\r\n\r\n.pit-wall-bar-col {\r\n  flex: 1 !important;\r\n  height: 100% !important;\r\n  display: flex !important;\r\n  align-items: flex-end !important;\r\n  min-width: 0 !important;\r\n}\r\n\r\n.pit-wall-bar-hours {\r\n  width: 100% !important;\r\n  background: #60a5fa !important;\r\n  border-radius: 2px 2px 0 0 !important;\r\n  transition: opacity 0.12s ease !important;\r\n}\r\n\r\n.pit-wall-bar-col:hover .pit-wall-bar-hours,\r\n.pit-wall-bar-col:hover .pit-wall-bar-stack {\r\n  filter: brightness(1.2) !important;\r\n}\r\n\r\n.pit-wall-bar-stack {\r\n  width: 100% !important;\r\n  display: flex !important;\r\n  flex-direction: column !important;\r\n  justify-content: flex-end !important;\r\n  border-radius: 2px 2px 0 0 !important;\r\n  overflow: hidden !important;\r\n}\r\n\r\n.pit-wall-bar-bg {\r\n  width: 100% !important;\r\n  background: #1d4ed8 !important;\r\n}\r\n\r\n.pit-wall-bar-main {\r\n  width: 100% !important;\r\n  background: #60a5fa !important;\r\n}\r\n\r\n.pit-wall-x-axis {\r\n  height: 18px !important;\r\n  display: flex !important;\r\n  align-items: center !important;\r\n  justify-content: space-between !important;\r\n  font-size: 9.5px !important;\r\n  color: #71717a !important;\r\n  font-family: ui-monospace, monospace !important;\r\n  padding-top: 4px !important;\r\n}\r\n\r\n/* Consistency Heatmap */\r\n.pit-wall-heatmap-wrap {\r\n  display: flex !important;\r\n  flex-direction: column !important;\r\n  gap: 4px !important;\r\n  margin: auto 0 !important;\r\n  overflow-x: auto !important;\r\n}\r\n\r\n.pit-wall-heatmap-months-row {\r\n  display: flex !important;\r\n  align-items: center !important;\r\n  gap: 6px !important;\r\n}\r\n\r\n.pit-wall-heatmap-day-spacer {\r\n  width: 24px !important;\r\n  flex-shrink: 0 !important;\r\n}\r\n\r\n.pit-wall-heatmap-months-grid {\r\n  display: flex !important;\r\n  gap: 3px !important;\r\n  flex: 1 !important;\r\n}\r\n\r\n.pit-wall-heatmap-month {\r\n  width: 11px !important;\r\n  font-size: 9px !important;\r\n  color: #71717a !important;\r\n  white-space: nowrap !important;\r\n  overflow: visible !important;\r\n}\r\n\r\n.pit-wall-heatmap-body {\r\n  display: flex !important;\r\n  align-items: stretch !important;\r\n  gap: 6px !important;\r\n}\r\n\r\n.pit-wall-heatmap-days {\r\n  width: 24px !important;\r\n  display: flex !important;\r\n  flex-direction: column !important;\r\n  justify-content: space-between !important;\r\n  font-size: 9px !important;\r\n  color: #71717a !important;\r\n  flex-shrink: 0 !important;\r\n}\r\n\r\n.pit-wall-heatmap-days span {\r\n  height: 11px !important;\r\n  line-height: 11px !important;\r\n}\r\n\r\n.pit-wall-heatmap-cols {\r\n  display: flex !important;\r\n  gap: 3px !important;\r\n  flex: 1 !important;\r\n}\r\n\r\n.pit-wall-heatmap-col {\r\n  display: flex !important;\r\n  flex-direction: column !important;\r\n  gap: 3px !important;\r\n}\r\n\r\n.pit-wall-heat-cell {\r\n  width: 11px !important;\r\n  height: 11px !important;\r\n  border-radius: 2px !important;\r\n}\r\n\r\n/* Cost by Model Horizontal Bars */\r\n.pit-wall-models-list {\r\n  display: flex !important;\r\n  flex-direction: column !important;\r\n  gap: 8px !important;\r\n  margin-top: 4px !important;\r\n}\r\n\r\n.pit-wall-model-row {\r\n  display: grid !important;\r\n  grid-template-columns: 110px 1fr 48px !important;\r\n  align-items: center !important;\r\n  gap: 10px !important;\r\n  font-size: 11px !important;\r\n}\r\n\r\n.pit-wall-model-name {\r\n  color: #a1a1aa !important;\r\n  white-space: nowrap !important;\r\n  overflow: hidden !important;\r\n  text-overflow: ellipsis !important;\r\n}\r\n\r\n.pit-wall-model-bar-track {\r\n  height: 10px !important;\r\n  background: rgba(255, 255, 255, 0.04) !important;\r\n  border-radius: 4px !important;\r\n  overflow: hidden !important;\r\n}\r\n\r\n.pit-wall-model-bar-fill {\r\n  height: 100% !important;\r\n  border-radius: 4px !important;\r\n}\r\n\r\n.pit-wall-model-cost {\r\n  font-family: ui-monospace, monospace !important;\r\n  font-size: 11px !important;\r\n  color: #e4e4e7 !important;\r\n  text-align: right !important;\r\n  font-variant-numeric: tabular-nums !important;\r\n}\r\n\r\n.pit-wall-empty-note {\r\n  font-size: 11px !important;\r\n  color: #71717a !important;\r\n  padding: 12px 0 !important;\r\n}\r\n\r\n/* Tooltip & Interactive State Enhancements */\r\n.pit-wall-tooltip {\r\n  position: fixed !important;\r\n  inset: auto !important;\r\n  margin: 0 !important;\r\n  display: none !important;\r\n  z-index: 2147483647 !important;\r\n  pointer-events: none !important;\r\n  background: rgba(9, 9, 11, 0.97) !important;\r\n  border: 1px solid rgba(255, 255, 255, 0.16) !important;\r\n  border-radius: 8px !important;\r\n  padding: 8px 10px !important;\r\n  min-width: 180px !important;\r\n  max-width: 280px !important;\r\n  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72) !important;\r\n  color: #f4f4f5 !important;\r\n  font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif !important;\r\n  font-size: 11px !important;\r\n  line-height: 1.4 !important;\r\n  box-sizing: border-box !important;\r\n}\r\n\r\n.pit-wall-tooltip.visible,\r\n.pit-wall-tooltip:popover-open {\r\n  display: block !important;\r\n}\r\n\r\n.pit-wall-tooltip::after {\r\n  content: \"\" !important;\r\n  position: absolute !important;\r\n  left: var(--pw-tip-caret-left, 50%) !important;\r\n  transform: translateX(-50%) !important;\r\n  width: 0 !important;\r\n  height: 0 !important;\r\n  border-left: 5px solid transparent !important;\r\n  border-right: 5px solid transparent !important;\r\n  pointer-events: none !important;\r\n}\r\n\r\n.pit-wall-tooltip[data-placement=\"top\"]::after {\r\n  bottom: -5px !important;\r\n  border-top: 5px solid rgba(9, 9, 11, 0.97) !important;\r\n  border-bottom: 0 !important;\r\n}\r\n\r\n.pit-wall-tooltip[data-placement=\"bottom\"]::after {\r\n  top: -5px !important;\r\n  border-bottom: 5px solid rgba(9, 9, 11, 0.97) !important;\r\n  border-top: 0 !important;\r\n}\r\n\r\n.pit-wall-tip-title {\r\n  font-weight: 600 !important;\r\n  font-size: 11.5px !important;\r\n  color: #ffffff !important;\r\n  margin-bottom: 6px !important;\r\n  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;\r\n  padding-bottom: 4px !important;\r\n}\r\n\r\n.pit-wall-tip-rows {\r\n  display: flex !important;\r\n  flex-direction: column !important;\r\n  gap: 3px !important;\r\n}\r\n\r\n.pit-wall-tip-row {\r\n  display: flex !important;\r\n  align-items: center !important;\r\n  justify-content: space-between !important;\r\n  gap: 12px !important;\r\n}\r\n\r\n.pit-wall-tip-label {\r\n  color: #a1a1aa !important;\r\n  font-size: 10.5px !important;\r\n  white-space: nowrap !important;\r\n}\r\n\r\n.pit-wall-tip-val {\r\n  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;\r\n  font-variant-numeric: tabular-nums !important;\r\n  font-size: 10.5px !important;\r\n  color: #f4f4f5 !important;\r\n  text-align: right !important;\r\n  white-space: nowrap !important;\r\n}\r\n\r\n.pit-wall-tip-val.accent {\r\n  color: #60a5fa !important;\r\n  font-weight: 600 !important;\r\n}\r\n\r\n/* Hover & Focus Highlights */\r\n.pit-wall-kpi-card {\r\n  transition: border-color 0.12s ease, background 0.12s ease !important;\r\n  outline: none !important;\r\n}\r\n\r\n.pit-wall-kpi-card:hover,\r\n.pit-wall-kpi-card:focus-visible {\r\n  border-color: rgba(96, 165, 250, 0.35) !important;\r\n  background: #181920 !important;\r\n  cursor: default !important;\r\n}\r\n\r\n.pit-wall-bar-col {\r\n  cursor: pointer !important;\r\n  outline: none !important;\r\n}\r\n\r\n.pit-wall-bar-col:focus-visible .pit-wall-bar-hours,\r\n.pit-wall-bar-col:focus-visible .pit-wall-bar-stack {\r\n  filter: brightness(1.3) !important;\r\n  outline: 2px solid #60a5fa !important;\r\n}\r\n\r\n.pit-wall-heat-cell {\r\n  cursor: pointer !important;\r\n  outline: none !important;\r\n  transition: filter 0.12s ease !important;\r\n}\r\n\r\n.pit-wall-heat-cell:hover,\r\n.pit-wall-heat-cell:focus-visible {\r\n  filter: brightness(1.35) !important;\r\n  outline: 1.5px solid #60a5fa !important;\r\n}\r\n\r\n.pit-wall-model-row {\r\n  cursor: pointer !important;\r\n  padding: 3px 6px !important;\r\n  border-radius: 6px !important;\r\n  transition: background 0.12s ease !important;\r\n  outline: none !important;\r\n}\r\n\r\n.pit-wall-model-row:hover,\r\n.pit-wall-model-row:focus-visible {\r\n  background: rgba(255, 255, 255, 0.05) !important;\r\n}\r\n";
   }
 
   /**
