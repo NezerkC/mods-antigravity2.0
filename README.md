@@ -1,7 +1,7 @@
 # Mods Antigravity 2.0 (`mods-antigravity2.0`)
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Tests: 139 Passing](https://img.shields.io/badge/Tests-139%20Passing-success.svg)](tests/)
+[![Tests: 288 Passing](https://img.shields.io/badge/Tests-288%20Passing-success.svg)](tests/)
 [![Node.js: >=18](https://img.shields.io/badge/Node.js-%3E%3D18-brightgreen.svg)](package.json)
 [![Runtime Dependencies: 0](https://img.shields.io/badge/Runtime%20Dependencies-0-blueviolet.svg)](package.json)
 [![Platform: Google Antigravity 2.0](https://img.shields.io/badge/Platform-Google%20Antigravity%202.0-orange.svg)](https://antigravity.google)
@@ -28,7 +28,7 @@
 ```mermaid
 flowchart TD
     subgraph AntigravityApp ["Google Antigravity 2.0 (Electron Desktop)"]
-        DOM["Target UI Anchors (.bg-sidebar, chat actionbar, aux pane)"]
+        DOM["Target UI Anchors (sidebar search hub, chat actionbar, aux pane)"]
         CDP["CDP Debugging Bridge (127.0.0.1)"]
     end
 
@@ -42,8 +42,10 @@ flowchart TD
     subgraph InjectedMods ["Injected Specialist Suite"]
         Tachometer["Context Tachometer (Token Monitor)"]
         AgentSelector["Specialist Agent Selector"]
-        VoiceAssistant["Voice Assistant & Action Narrator"]
+        VoiceAssistant["Voice Assistant & Top HUD"]
         GitGraph["Git Graph & CI/CD Inspector"]
+        ModelSlots["Dual-Slot Planner & Builder Selector"]
+        PitWall["Pit Wall Telemetry & Cost Analytics"]
         Manager["Mods Manager & Kill-Switch"]
     end
 
@@ -96,10 +98,10 @@ flowchart TD
 - Built-in `RemoteHostServer` providing Server-Sent Events (SSE) telemetry streaming across secure private networks.
 - Automatic node discovery via `TailscaleDiscoveryService`, separating local and remote online peers for cross-device chat telemetry.
 
-### 6. Central Mods Manager & Performance Optimizations
-- Sidebar header button (`.bg-sidebar`) opening a slide-out drawer with per-mod activation toggles.
-- Debounced `MutationObserver` (150ms) eliminating forced layout reflows and DOM thrashing.
-- Global persistence stealth kill-switch (`localStorage.__antigravity_daemon_enabled`).
+### 6. Native `28×28` Quick Shortcuts Hub (`menubar-actions`)
+- Mounts a single native `28×28px` circular icon button (`#antigravity-shortcuts-hub-trigger`) immediately adjacent to Antigravity's sidebar search magnifying glass (`button[data-testid="sidebar-search-button"]`), sharing native `.agy-button-icon-lg` styling (`border-radius: 9999px`, `var(--secondary-foreground)`, `18×18px` SVG) and adjusting `--static-cluster-width: 222px` so the project titlebar breadcrumb remains completely unobstructed even when the sidebar is collapsed.
+- Opens a compact 2-click popover drawer housing **Planner & Builder Model Slots** (with Planner-to-Chat sync indicator dot), **Pit Wall Telemetry & Cost Analytics**, and **Mods Manager** per-mod switches.
+- Debounced `MutationObserver` (`150ms`) with self-mutation guards eliminating layout reflows and DOM thrashing, plus global stealth kill-switch (`localStorage.__antigravity_daemon_enabled`).
 
 ### 7. Background Daemon & Windows System Tray
 - Multi-port discovery engine automatically locating Antigravity's active CDP port (`127.0.0.1:53908`, `9222`, `9229`, etc.) via active HTTP probing.
@@ -111,7 +113,7 @@ flowchart TD
 ## Engineering Standards
 
 - **Zero Runtime Dependencies**: The core framework, WebSocket client, and services are implemented with 100% native Node.js APIs (`http`, `fs`, `path`, `events`, `child_process`) and standard browser DOM interfaces.
-- **Enterprise Test Coverage**: **139 automated tests** covering unit behavior, protocol adapters, DOM mutations, and end-to-end remote mesh streams.
+- **Enterprise Test Coverage**: **288 automated tests** covering unit behavior, protocol adapters, DOM mutations, slot resilience, and end-to-end remote mesh streams.
 - **Strict Security & Sandboxing**: All dynamic markup undergoes strict XSS output encoding. Socket bindings are restricted to loopback interfaces with strict payload constraints (see [SECURITY.md](SECURITY.md)).
 - **Clean Architecture**: Complete separation of concerns between runtime services (`framework/services/`), core injection lifecycle (`framework/core/`), and UI mods (`mods/`).
 
@@ -174,7 +176,7 @@ npm run daemon
 ## Verification & Diagnostics
 
 ```bash
-# Run complete test suite (139 passing tests)
+# Run complete test suite (288 passing tests)
 npm test
 
 # Probe active CDP debugging endpoint
@@ -236,9 +238,19 @@ mods-antigravity2.0/
 │   │   │   └── PrCiCardHtml.js      # GitHub PR and CI/CD status cards
 │   │   ├── manifest.json
 │   │   └── styles.css
-│   ├── mods-manager/                # Sidebar trigger & kill-switch manager
+│   ├── model-slots/                 # Dual-Slot Planner & Builder model selector
 │   │   ├── components/
-│   │   │   └── ModsManagerHtml.js   # Slide-out modal with toggle switches
+│   │   │   └── ModelSlotsHtml.js    # Hierarchical model packs & sync controls
+│   │   ├── manifest.json
+│   │   └── styles.css
+│   ├── mods-manager/                # Quick Shortcuts Hub control panel & switches
+│   │   ├── components/
+│   │   │   └── ModsManagerHtml.js   # Portal card panel with toggle switches
+│   │   ├── manifest.json
+│   │   └── styles.css
+│   ├── pit-wall/                    # All-time telemetry, streaks & cost analytics
+│   │   ├── components/
+│   │   │   └── PitWallHtml.js       # 60-day charts, heatmap & model cost breakdown
 │   │   ├── manifest.json
 │   │   └── styles.css
 │   └── voice-assistant/             # Real-time TTS & action narrator
@@ -251,7 +263,7 @@ mods-antigravity2.0/
 │       └── styles.css
 ├── dist/                            # Production bundled distributions
 ├── docs/                            # Architecture specs, guides & visual assets
-├── tests/                           # Unit & functional test suite (139 tests)
+├── tests/                           # Unit & functional test suite (288 tests)
 ├── tools/                           # Diagnostic CLI utilities & packaging scripts
 ├── build.js                         # Production bundler
 ├── CONTRIBUTING.md                  # Development principles & workflow

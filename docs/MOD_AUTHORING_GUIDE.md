@@ -57,12 +57,15 @@ mods/my-custom-mod/
 
 ## 3. Supported UI Slots
 
-| Slot Name | Target Anchor in Antigravity | Common Uses |
+| Slot Name | Target Anchor & Strategy | Behavior & Common Uses |
 | :--- | :--- | :--- |
-| `header-actions` | Adjacent to model selector trigger (`button[data-testid="model-selector-trigger"]`) | Telemetry gauges, quick action buttons, status pills. |
-| `header-right` | Top application header trailing corner | Workspace clock, session duration, profile badges. |
-| `status-bar` | Bottom footer / status area | Git branch indicators, linter status, memory usage. |
-| `floating-dock` | Fixed viewport overlay (`body`) | Floating notification cards, scratchpads, overlay panels. |
+| `menubar-actions` | `after` `button[data-testid="sidebar-search-button"]` | Houses global workspace shortcuts inside a native `28×28px` **Quick Shortcuts Hub** button (`#antigravity-shortcuts-hub-trigger`) next to the sidebar search icon, keeping the project breadcrumb titlebar clear. Clicking the Hub opens `#antigravity-shortcuts-hub-drawer` (Model Slots, Pit Wall, Mods Manager). |
+| `header-actions` | `after` `button[data-testid="model-selector-trigger"]` | Per-chat composer toolbar pills (Context Tachometer gauge, Specialist Agent Selector, Focus reticle). |
+| `aux-pane-tab` | `before` `button[data-testid="aux-pane-new-tab-button"]` (or `side-panel-new-tab-button`) | Auxiliary workspace tab triggers (Git & GitHub Topological Graph). |
+| `chat-input-actions` | `before` `button[aria-label="Record voice memo"]` | Composer trailing action triggers near voice/send controls. |
+| `header-right` | `append` `header, [role="banner"]` | Top application header trailing indicators. |
+| `status-bar` | `append` `footer, [data-testid="status-bar"]` | Bottom footer status indicators. |
+| `floating-dock` | `append` `body` | Fixed viewport overlays and HUD portals. |
 
 ---
 
